@@ -19,7 +19,7 @@
 
 ## 5. Cierre
 
-- [ ] 5.1 `task ci` en verde en local, y PR con la CI en verde. Verificar: checks de la PR.
+- [x] 5.1 `task ci` en verde en local, y PR con la CI en verde. Verificar: checks de la PR.
 - [x] 5.2 Anotar en `docs/proyecto/decisiones.md` la revisión de código como paso fijo antes de cada PR (pieza 5: norma en `AGENTS.md`, skill en `.agents/skills/` y tarea de cierre en `openspec/config.yaml`; en Claude Code, `/code-review`), y los hallazgos 4, 6 y 7 en espera, con su motivo. Verificar: `task check` en verde.
 
 ## Workflow follow-up
