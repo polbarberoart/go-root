@@ -84,9 +84,16 @@ func (r *running) wait(t *testing.T, within time.Duration) error {
 	}
 }
 
-func slowApp(d time.Duration, release <-chan struct{}) http.Handler {
+// slowApp responde a /slow tras d o al cerrarse release. Si started no es
+// nil, avisa por él al recibir la petición: los tests de apagado esperan
+// ese aviso en vez de dormir (auditoría externa del 28-11-2026, hallazgo
+// 18).
+func slowApp(d time.Duration, release <-chan struct{}, started chan<- struct{}) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /slow", func(w http.ResponseWriter, _ *http.Request) {
+		if started != nil {
+			started <- struct{}{}
+		}
 		select {
 		case <-time.After(d):
 		case <-release:
@@ -104,7 +111,8 @@ func TestGracefulShutdown(t *testing.T) {
 	o := validOptions()
 	o.ShutdownDelay = 300 * time.Millisecond
 	o.ShutdownTimeout = 2 * time.Second
-	r := start(t, o, slowApp(400*time.Millisecond, nil))
+	started := make(chan struct{}, 1)
+	r := start(t, o, slowApp(400*time.Millisecond, nil, started))
 
 	if code, _ := r.get(t, "/readyz"); code != http.StatusOK {
 		t.Fatalf("/readyz antes de SIGTERM = %d", code)
@@ -115,11 +123,20 @@ func TestGracefulShutdown(t *testing.T) {
 		code, body := r.get(t, "/slow")
 		slow <- strings.Join([]string{http.StatusText(code), body}, " ")
 	}()
-	time.Sleep(50 * time.Millisecond)
+	<-started
 	r.cancel()
-	time.Sleep(50 * time.Millisecond)
 
-	if code, _ := r.get(t, "/readyz"); code != http.StatusServiceUnavailable {
+	// El drenaje empieza al procesar la cancelación, en otra goroutine: se
+	// espera el 503 dentro de ShutdownDelay, en vez de dormir a ciegas.
+	deadline := time.Now().Add(o.ShutdownDelay)
+	code := 0
+	for time.Now().Before(deadline) {
+		if code, _ = r.get(t, "/readyz"); code == http.StatusServiceUnavailable {
+			break
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	if code != http.StatusServiceUnavailable {
 		t.Errorf("/readyz durante el drenaje = %d, quiero 503", code)
 	}
 	if got := <-slow; got != "OK done" {
@@ -143,7 +160,8 @@ func TestShutdownTimeout(t *testing.T) {
 	o := validOptions()
 	o.ShutdownDelay = 10 * time.Millisecond
 	o.ShutdownTimeout = 100 * time.Millisecond
-	r := start(t, o, slowApp(time.Hour, release))
+	started := make(chan struct{}, 1)
+	r := start(t, o, slowApp(time.Hour, release, started))
 
 	go func() {
 		req, _ := http.NewRequestWithContext(t.Context(), http.MethodGet, r.base+"/slow", nil)
@@ -151,7 +169,7 @@ func TestShutdownTimeout(t *testing.T) {
 			_ = resp.Body.Close()
 		}
 	}()
-	time.Sleep(50 * time.Millisecond)
+	<-started
 	r.cancel()
 
 	if err := r.wait(t, 2*time.Second); err == nil {
@@ -167,7 +185,7 @@ func TestAppRoutesAreLogged(t *testing.T) {
 	// Escenario: image-contract › Log de cada petición › Petición atendida
 	o := validOptions()
 	o.ShutdownDelay = 10 * time.Millisecond
-	r := start(t, o, slowApp(0, nil))
+	r := start(t, o, slowApp(0, nil, nil))
 	r.get(t, "/slow")
 	r.get(t, "/no-existe")
 	logs := r.logs.String()
@@ -175,7 +193,9 @@ func TestAppRoutesAreLogged(t *testing.T) {
 		t.Errorf("quiero las rutas de la app con su patrón y unmatched:\n%s", logs)
 	}
 	r.cancel()
-	_ = r.wait(t, 5*time.Second)
+	if err := r.wait(t, 5*time.Second); err != nil {
+		t.Errorf("serve = %v, quiero nil", err)
+	}
 }
 
 // Durante el drenaje el servidor no mantiene las conexiones keep-alive: cada
@@ -185,7 +205,7 @@ func TestAppRoutesAreLogged(t *testing.T) {
 func TestNoKeepAliveWhileDraining(t *testing.T) {
 	o := validOptions()
 	o.ShutdownDelay = 500 * time.Millisecond
-	r := start(t, o, slowApp(0, nil))
+	r := start(t, o, slowApp(0, nil, nil))
 	closeAfter := func() bool {
 		req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, r.base+"/healthz", nil)
 		if err != nil {
@@ -295,7 +315,10 @@ func TestHealthRoutesOtherMethod(t *testing.T) {
 	app.HandleFunc("POST /{slug}", func(w http.ResponseWriter, _ *http.Request) {
 		appCalled.Store(true)
 	})
-	r := start(t, validOptions(), app)
+	o := validOptions()
+	o.ShutdownDelay = 10 * time.Millisecond
+	o.ShutdownTimeout = time.Second
+	r := start(t, o, app)
 	for _, path := range []string{"/healthz", "/readyz"} {
 		req, err := http.NewRequestWithContext(t.Context(), http.MethodPost, r.base+path, nil)
 		if err != nil {
@@ -314,5 +337,7 @@ func TestHealthRoutesOtherMethod(t *testing.T) {
 		t.Error("POST a una ruta de salud llegó a la app")
 	}
 	r.cancel()
-	_ = r.wait(t, 5*time.Second)
+	if err := r.wait(t, 5*time.Second); err != nil {
+		t.Errorf("serve = %v, quiero nil", err)
+	}
 }
