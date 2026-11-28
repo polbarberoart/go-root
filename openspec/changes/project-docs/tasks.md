@@ -21,7 +21,7 @@
   6. El puntero de la sección 4 a las changes archivadas no valía para las que aún no lo están, y la pieza 6 había perdido la nota de monitorización y premisas de despliegue: corregido.
   7. La skill prohibía proponer tecnología, pero sus plantillas la preguntan, y omitía la columna de alternativas: aclarado.
   8. La comprobación de la 1.1 daba resultados en `base-norms`: anotado como aceptado (ver 1.1).
-- [ ] 3.2 `task ci` en verde en local, y PR con la CI en verde. Verificar: checks de la PR.
+- [x] 3.2 `task ci` en verde en local, y PR con la CI en verde. Verificar: checks de la PR. *Hecho*: `task ci` en verde en local; PR #15 con `check` y CodeQL en verde.
 
 ## Workflow follow-up
 
