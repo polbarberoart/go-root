@@ -125,15 +125,34 @@ func serve(ctx context.Context, logger *slog.Logger, cfg appConfig) error {
 	}
 	defer probe.Close()
 
-	mux := http.NewServeMux()
-	home.New(queries.New(pool), logger).Register(mux)
-	static.Register(mux)
-
 	return server.Run(ctx, logger, server.Options{
 		Port:            cfg.port,
 		ShutdownDelay:   cfg.shutdownDelay,
 		ShutdownTimeout: cfg.shutdownTimeout,
 		Timeouts:        server.DefaultTimeouts,
 		Ready:           probe.Ping,
-	}, mux)
+	}, newApp(queries.New(pool), logger))
+}
+
+// newApp monta las rutas de la app con sus cabeceras básicas.
+func newApp(q *queries.Queries, logger *slog.Logger) http.Handler {
+	mux := http.NewServeMux()
+	home.New(q, logger).Register(mux)
+	static.Register(mux)
+	return withBaseHeaders(mux)
+}
+
+// withBaseHeaders pone en toda respuesta de la app las cabeceras de
+// seguridad que no dependen de la ruta: el navegador no adivina el tipo de
+// un fichero (nosniff) y no envía la URL de la página a otros sitios
+// (no-referrer; docs/base/seguridad.md). /healthz y /readyz son de
+// platform/ y no pasan por aquí. Sube a platform/ con el endurecimiento HTTP,
+// aplazado al primer proyecto (docs/base/decisiones.md, "Alcance de la
+// base"; auditoría externa del 28-11-2026, hallazgo 12).
+func withBaseHeaders(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("X-Content-Type-Options", "nosniff")
+		w.Header().Set("Referrer-Policy", "no-referrer")
+		next.ServeHTTP(w, r)
+	})
 }

@@ -3,9 +3,14 @@ package main
 import (
 	"bytes"
 	"context"
+	"log/slog"
+	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 
+	"github.com/polbarberoart/go-root/apps/app-seed/internal/queries"
+	"github.com/polbarberoart/go-root/apps/app-seed/static"
 	"github.com/polbarberoart/go-root/platform/config"
 )
 
@@ -92,5 +97,24 @@ func TestLoadConfigInvalidDatabaseURL(t *testing.T) {
 	}
 	if strings.Contains(err.Error(), secret) {
 		t.Errorf("el error lleva el valor: %v", err)
+	}
+}
+
+// Toda respuesta de la app lleva las cabeceras básicas, también un 404 o
+// el fichero de htmx (auditoría externa del 28-11-2026, hallazgo 12).
+// Escenario: app-home › Cabeceras básicas › Cualquier respuesta de la app
+// Va contra newApp, lo que sirve serve: si las rutas dejaran de pasar por
+// withBaseHeaders, falla. Sin BD: ninguna de estas rutas la consulta.
+func TestBaseHeaders(t *testing.T) {
+	h := newApp(queries.New(nil), slog.New(slog.DiscardHandler))
+	for _, path := range []string{"/static/" + static.HTMX, "/no-existe"} {
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(), http.MethodGet, path, nil))
+		if got := rec.Header().Get("X-Content-Type-Options"); got != "nosniff" {
+			t.Errorf("%s: X-Content-Type-Options = %q, quiero nosniff", path, got)
+		}
+		if got := rec.Header().Get("Referrer-Policy"); got != "no-referrer" {
+			t.Errorf("%s: Referrer-Policy = %q, quiero no-referrer", path, got)
+		}
 	}
 }

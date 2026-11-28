@@ -40,6 +40,7 @@ Cada change que lo toque lo revisa en su design (sección Seguridad) y en la rev
 7. **Credenciales de los sistemas integrados.**
    - Viven en el gestor de secretos del destino y llegan como variables de entorno.
    - Nunca van en el repo, en la BD en claro, en los logs ni en los errores (`platform/config.Secret`).
+   - **Aceptado** (Pol, 28-11-2026): un error de conexión a la BD lleva el usuario, el host, el puerto y el nombre de la BD (`failed to connect to user=… database=…`), nunca la contraseña. Son lo que hace falta para diagnosticar y no dan acceso sin ella.
    - En el sistema integrado, un usuario de integración con los permisos mínimos.
 8. **Aislamiento entre proyectos.**
    - Cada proyecto tiene su repo, su despliegue, su BD y sus credenciales. Nunca se comparte despliegue ni BD.
@@ -69,7 +70,7 @@ Cada change que lo toque lo revisa en su design (sección Seguridad) y en la rev
 
 ## Identidad y autorización
 
-**Pendiente de construir**: el registrador de rutas, la auth OIDC y el login de desarrollo están en el alcance de la base (`decisiones.md`, sección 2), pero todavía no existen. Estas son las normas con las que se construirán. Hasta entonces, app-seed solo tiene rutas públicas.
+**Aplazado al primer proyecto que lo necesite**: el registrador de rutas, la auth OIDC y el login de desarrollo están en el alcance de la base, pero nacen en el primer proyecto con rutas privadas y suben a `platform/` por la regla de los dos (`decisiones.md`, "Alcance de la base"). Estas son las normas con las que se construirán. Hasta entonces, app-seed solo tiene rutas públicas y las registra con `ServeMux` directamente: es la excepción mientras no exista el registrador, nunca un patrón para rutas privadas.
 
 - **Rutas**:
   - Se registran con el registrador de la plataforma, que exige la regla de acceso en la firma. `ServeMux` no se usa directamente.
