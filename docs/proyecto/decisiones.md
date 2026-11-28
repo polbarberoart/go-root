@@ -1,0 +1,93 @@
+# Decisiones de go-root
+
+Traspaso desde `fde-platform`, escrito el 28-11-2026 al cerrar la conversación en la que nació `go-root`. Es la entrada de la primera sesión en este repo: **léelo entero antes de proponer nada**. Cuando exista `AGENTS.md`, este documento queda como el registro de decisiones del proyecto (`docs/proyecto/decisiones.md`), y lo ya aplicado se resume o se quita.
+
+## 1. Qué es go-root y por qué existe
+
+**Base agnóstica** para desarrollar apps con el stack elegido (Go, templ, htmx, PostgreSQL) trabajando con agentes: código común, app plantilla, gates, flujo de trabajo y harness agéntico. Es la herramienta de trabajo de Pol (FDE independiente) a largo plazo: una "navaja suiza" sobre la que construir sus desarrollos.
+
+**Origen.** `fde-platform` (github.com/polbarberoart/fde-platform) era la misma idea, pero su hoja de ruta decía que la base estaba "terminada cuando la demo se despliega en `dev` y `pro`" en un laboratorio de Google Cloud. Esa frase ató la base a una infraestructura concreta: OpenTofu, IAP, Cloud SQL, federación de GitHub. El 28-11-2026, con el primer `apply` a medias, Pol decidió:
+
+- **La base es "desplegable", no "desplegada".** Termina en el **contrato de la imagen probado en local**. La infraestructura y el despliegue son de cada proyecto.
+- **Lo aprendido al desplegar sube a la base como conocimiento** (una skill por nube), no como infraestructura.
+- No fue cansancio: el objetivo es una base sin sesgos de una infra concreta.
+
+**No es una "software factory".** Comparte el principio *"la máquina produce, el estándar decide"*: los gates deciden, no el agente. Pero el flujo es de **pareja**, con diálogo y revisión continua en cada fase, y por eso la PR llega casi revisada. Pol lo valora y se mantiene.
+
+## 2. Decisiones cerradas
+
+| Tema | Decisión |
+|---|---|
+| Repo | **Público, licencia MIT.** Nada de clientes aquí, nunca; lo que sube de un proyecto se **anonimiza**. Ventajas: protección de `main` gratis (en `fde-platform` no había, por no tener GitHub Pro), módulo Go sin `GOPRIVATE`, CI y CodeQL gratis, escaparate. |
+| Proyectos | Cada proyecto en **su propio repo**, creado desde go-root (plantilla de GitHub; más adelante, la CLI). Los proyectos nutren go-root por **PR de extracción**. |
+| Código común | En **`platform/`** (no `internal/`), para que los proyectos lo importen con versión. **v0.x**: sin promesa de compatibilidad hasta que lo use un segundo proyecto. depguard: `platform/` nunca importa `apps/`. |
+| App plantilla | **`apps/app-seed`**, desde la demo de `fde-platform` (fases 1 y 2). Sustituye a `contractapp`, que no se trae: los tests del contrato apuntan a app-seed. |
+| Alcance de la base | Gate de calidad · contrato de la imagen · app-seed · registrador de rutas con regla de acceso obligatoria + endurecimiento HTTP · **auth OIDC genérica** · **auditoría base** (ampliable por proyecto) · **E2E con chromedp** · harness. |
+| Fuera de la base | Infraestructura y despliegue (→ skills por nube) · ficheros, IA y colas (→ piezas, cuando una app real los necesite) · módulos de negocio. |
+| E2E | **chromedp**: *"No Node, Selenium or WebDriver"*, solo la librería estándar y `cdproto`; solo Chrome. Descartado playwright-go: su componente incluye *"a Node.js runtime … (around 50MB)"*, y la norma es sin Node. Versión: se fija al implementarlo. |
+| Piezas (el "Lego") | Tres niveles: **librería** (se importa: auth, auditoría) · **receta** (skill con diseño, specs, código de referencia y tests como checklist; se reconstruye adaptada en la otra app) · **conocimiento** (skill de trampas, como `deploy-gcp`). **Regla de los dos**: algo nace en la app que lo necesita y sube cuando lo necesita una segunda; la segunda app decide si es librería o receta. Las piezas de negocio, con más cautela. |
+| Multiagente | Pol trabaja con Claude Code, pi y Antigravity. Tres capas: **1** determinista (vale para todos) · **2** estándar (`AGENTS.md`, `.agents/skills/`, `docs/`, `openspec/`) · **3** adaptadores finos por herramienta. Una norma se escribe **una vez**, en la capa 2; la capa 3 solo apunta. |
+| Reglas por ruta de Claude | **No.** Lo más simple e igual para todos los agentes: el índice de `AGENTS.md`. |
+| OpenSpec | Se usa (es el flujo de pareja). **Solo se configura `openspec/config.yaml`**, que es su punto de extensión oficial. **Nunca se editan los ficheros que genera** (comandos y skills de `/opsx:*`): en `fde-platform` se hizo y fue un error. A valorar: que la CI falle si `openspec update` cambia algún fichero generado. |
+| Docs del proyecto | `docs/proyecto/` con plantillas: `objetivo.md`, `arquitectura.md`, `infraestructura.md`, `decisiones.md` y `aprendizajes.md` (con columna "¿sube a go-root?"). En go-root se rellenan **para go-root mismo**. Skill **`iniciar-proyecto`**: cuestionario que las rellena al empezar. Un **test falla mientras quede `POR-RELLENAR`** en `docs/proyecto/`. |
+| Índice | `AGENTS.md` lleva una tabla *documento · para qué · léelo cuando…*. Un **test** falla si un `.md` de `docs/` no está en el índice o si el índice apunta a un fichero que no existe. |
+| Empaquetado | **Después.** No un agente propio: el bucle del agente lo mejoran otros cada semana. Sí, con el tiempo, una **CLI propia en Go** (`go-root new · sync · doctor · flow`) que lleve el flujo y el estándar al código y valga para todos los agentes. El binario nace con el dolor del segundo proyecto; los checks se diseñan desde ya como un paquete reutilizable. Plugin de Claude o paquete de pi: como mucho, envoltorios de las mismas skills. |
+
+## 3. Siguiente: el diseño de la capa 1 (primera sesión aquí)
+
+Es la pieza central. Hay que diseñarla a fondo antes de rescatar nada. Primer listado:
+
+```
+task check     formato · lint · vet · tests · govulncheck · gitleaks ·
+               código generado al día · tests de política · E2E (chromedp)
+tests de       sin scripts de shell · versiones fijadas · Go = toolchain ·
+política       JS de terceros con checksum · índice de docs completo ·
+               sin POR-RELLENAR · (¿ficheros generados de OpenSpec intactos?)
+hook pre-push  nunca a main · task check antes de empujar
+CI             lo mismo + contrato contra la imagen real
+GitHub         protección de main (gratis en público) · PR obligatoria
+```
+
+**Contra la sobreingeniería** (Pol la sufre con agentes; en `fde-platform` hubo `contractapp`, el proceso copiado en 4 sitios, un test que vigilaba texto de markdown y el laboratorio entero). El principio de minimalismo ya estaba escrito y no bastó. Hay que diseñarlo con la capa 1:
+
+- **Directrices comprobables** en `AGENTS.md`, que el agente responde por escrito: "¿qué escenario falla si no añado esto?", "¿hay dos usos reales de esta abstracción?", "¿qué fallo ocurrido evita esta herramienta?".
+- **En la ficha y la propuesta**: "lo mínimo que cumple los escenarios" y "lo descartado por excesivo".
+- **En cada revisión de fase**: "¿qué código se puede borrar sin que falle ningún escenario?". Todo código debe estar defendido por un escenario.
+- **Medido por la capa 1** en cada PR: líneas de producción frente al presupuesto, paquetes, dependencias y ficheros nuevos.
+- **Idea a valorar**: E2E de aceptación sacados de los escenarios que aprueba Pol, que el agente que implementa no puede modificar (el *holdout* de StrongDM).
+
+## 4. Rescate desde fde-platform
+
+**Fuente**: la rama `demo-walking-skeleton` de `fde-platform` (commit `e05c563`), **no** `main`: las fases 1 y 2 de la demo solo están ahí. El código Go no tiene ninguna referencia a GCP.
+
+**Método** (decidido con Pol): **pieza a pieza, cada una en su change pequeña**, con `task check` en verde y revisión. Más lento, pero nada se cuela roto ni atado a GCP. **Historial limpio**: no se trae el git de `fde-platform`, que se archivará en GitHub en solo lectura.
+
+| Orden | Pieza | Desde `fde-platform` | Notas |
+|---|---|---|---|
+| 1 | Capa 1 | `Taskfile.yml`, `tools/` (sin `tofu`), `internal/devtools/{setup,prepush,policy}`, `.github/`, `.golangci.yml`, `.editorconfig`, `.gitattributes`, `.gitignore`, `.gitleaksignore` | Primero se diseña (sección 3). Quitar `infra:*`; añadir el test del índice y el de `POR-RELLENAR` |
+| 2 | `platform/` | `internal/platform/{config,applog,server,db,pgtest,migrate}` | Pasa de `internal/` a `platform/`. Con `migrate` llegan los permisos del rol de la app (fase 2). Pendiente aparte: `MinConns` del pool de `/readyz` y `aborted: true` en el log de peticiones cortadas |
+| 3 | Contrato de la imagen | `Dockerfile`, `.dockerignore`, `docker-compose.yml`, `internal/devtools/contract`, spec `platform-image-contract` | Los tests apuntan a app-seed |
+| 4 | app-seed | `apps/demo` (fases 1 y 2) y la spec `demo-home` | Renombrar; revisar los textos ("Hola, Ada Demo") |
+| 5 | Docs y skills | `CLAUDE.md`, `.claude/rules/*`, `docs/soluciones.md`, `docs/runbooks/github.md`, `.claude/skills/go-modern`, `openspec/config.yaml`, spec `platform-quality-gate` | Se reparten en `AGENTS.md` y `docs/base/`; skill `iniciar-proyecto` |
+| 6 | Skill `deploy-gcp` | `docs/despliegue/gcp-lab.md`, `deploy/lab/`, spec `platform-lab-deployment` | Conocimiento, no infraestructura. Las trampas del arranque del 27-11 están verificadas; el primer `apply` llegó a crear 25 de 39 recursos |
+| 7 | Cierre | — | Archivar `fde-platform` en GitHub |
+
+## 5. Pendiente de verificar
+
+1. Que Claude Code sigue el enlace `.claude/skills → ../.agents/skills`. Si no, una tarea de `task` que copie.
+2. Que `CLAUDE.md` con `@AGENTS.md` carga bien: lo dice la doc oficial (code.claude.com/docs/en/memory, 28-11-2026). Comprobarlo con `/memory`.
+3. Para qué herramientas genera comandos `openspec init`.
+4. No crear `GEMINI.md`, por la precedencia dudosa en Antigravity.
+5. Lo que leen pi y Antigravity (consultado el 28-11-2026): pi lee `AGENTS.md` (o `CLAUDE.md`) y las skills de `.agents/skills/`. Antigravity lee `AGENTS.md` o `GEMINI.md`, `.agents/rules/` y `.agents/skills/<nombre>/SKILL.md`.
+
+## 6. Cómo trabajar con Pol
+
+Viene de la memoria del agente en `fde-platform`, que no se ve desde aquí.
+
+- **En español.** Identificadores en inglés; textos, documentación y comentarios en español.
+- **Pol viene de Azure.** Al explicar algo de una nube, dar el equivalente de Azure.
+- **Al empezar una sesión o una fase**: contarle en lenguaje llano en qué punto está y qué se va a hacer. **Ficha por fase** antes de escribir: qué y para qué, qué ficheros, los términos nuevos explicados y las decisiones que se toman sin preguntar. Si toca seguridad, esquema de BD o dependencias nuevas, **se espera su "ok"** en un mensaje sin escrituras.
+- **Ni proceso ni herramientas sin un fallo concreto, ocurrido**, que habrían evitado. Ante un problema, primero lo más barato.
+- **Gate**: no encadenar `task check | tail && git commit` sin `set -o pipefail`; leer el código de salida antes del commit.
+- **Nube y GitHub**: nada se crea, cambia o borra sin su permiso explícito para esa operación. Nunca empujar a `main` ni fusionar PRs: las fusiona Pol.
+- Todo se verifica en la fuente oficial de la versión fijada, con la fuente y la fecha anotadas.
