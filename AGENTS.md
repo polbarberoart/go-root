@@ -39,7 +39,7 @@ Un cambio no está terminado hasta que el gate pasa y se ha leído su código de
 
 ## Proporcionalidad
 
-La sobreingeniería no es solo de código: también de arquitectura, infraestructura y seguridad. Cada solución parte de lo mínimo que cumple el contexto real del proyecto (usuarios, criticidad de los datos, presupuesto, quién lo mantiene) y cada añadido se justifica. **No se construye nada que nadie necesite todavía**: ni API sin su primer llamador real, ni abstracciones de un solo uso, ni proceso o herramientas sin un fallo concreto, ocurrido, que habrían evitado. Antes de proponer, responde por escrito:
+La sobreingeniería no es solo de código: también de arquitectura, infraestructura y seguridad. Cada solución parte de lo mínimo que cumple el contexto real del proyecto (usuarios, criticidad de los datos, presupuesto, quién lo mantiene) y cada añadido se justifica. **No se construye nada que nadie necesite todavía**: ni API sin su primer llamador real, ni abstracciones de un solo uso, ni proceso o herramientas sin un fallo concreto, ocurrido, que habrían evitado. Ante un problema, primero lo más barato. Antes de proponer, responde por escrito:
 
 - ¿Qué escenario falla si no añado esto?
 - ¿Hay dos usos reales de esta abstracción?

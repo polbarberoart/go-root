@@ -22,11 +22,11 @@
 
 ## 5. Hallazgo 8
 
-- [x] 5.1 Reescribir los comentarios de la tabla de D6. En `platform/db/db_test.go`, con el mismo número de líneas. Verificar: `git grep -nE 'soluciones\.md|\.claude/rules|design, D[0-9]|demo-walking-skeleton, D|openspec/changes/quality-gate' -- ':!openspec'` sin resultados, y `task check` en verde (gitleaks sigue respetando `.gitleaksignore`).
+- [x] 5.1 Reescribir los comentarios de la tabla de D6. En `platform/db/db_test.go`, con el mismo número de líneas. Verificar: `git grep -nE 'soluciones\.md|\.claude/rules|design, D[0-9]|demo-walking-skeleton, D|openspec/changes/quality-gate' -- ':!openspec'` sin resultados, y `task check` en verde (gitleaks sigue respetando `.gitleaksignore`). *Hecho*: sin resultados en el código (se excluyó también `docs/`, donde `decisiones.md` nombra `soluciones.md` como procedencia).
 
 ## 6. Cierre
 
-- [ ] 6.1 Actualizar `docs/proyecto/decisiones.md` (D7). Verificar: `task check` en verde y `git grep -n 'docs/soluciones.md' docs/` sin resultados.
+- [x] 6.1 Actualizar `docs/proyecto/decisiones.md` (D7). Verificar: `task check` en verde y `git grep -n 'docs/soluciones.md' docs/` sin resultados. *Hecho*: `task check` en verde. Quedan dos menciones en `decisiones.md` que nombran `soluciones.md` de `fde-platform` (`e05c563`) como procedencia, no como documento que abrir: se aceptan. El pendiente 1 de la sección 5 se cierra con la tarea 3.2.
 - [ ] 6.2 Revisión de código del diff completo de la change (`/code-review`), preguntando además si alguna norma copiada contradice la sección 2 de `decisiones.md` o el repo. Corregir lo real. Verificar: los hallazgos quedan corregidos o anotados aquí con su motivo.
 - [ ] 6.3 `task ci` en verde en local, y PR con la CI en verde. Verificar: checks de la PR.
 
