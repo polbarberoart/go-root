@@ -60,15 +60,6 @@ func (e *Env) fail(name, reason string) {
 	e.errs = append(e.errs, &Error{Name: name, Reason: reason})
 }
 
-// Required devuelve el valor de una variable obligatoria.
-func (e *Env) Required(name string) string {
-	v, ok := e.get(name)
-	if !ok {
-		e.fail(name, "obligatoria y no está definida")
-	}
-	return v
-}
-
 // Optional devuelve el valor de name o def si no está definida.
 func (e *Env) Optional(name, def string) string {
 	if v, ok := e.get(name); ok {
