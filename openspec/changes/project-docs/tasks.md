@@ -2,8 +2,8 @@
 
 ## 1. El registro de go-root, a `docs/base/`
 
-- [ ] 1.1 `git mv docs/proyecto/decisiones.md docs/base/decisiones.md` y actualizar los enlaces de D1. Verificar: `git grep -n 'docs/proyecto/decisiones' -- ':!openspec/changes/archive'` solo da resultados en esta change, y `task check` en verde.
-- [ ] 1.2 Reducirlo a registro según D4, con la fila de la auditoría externa (D6) y el replanteamiento de "Docs del proyecto". Verificar: las filas de la sección 2 antes del cambio (`git show main:docs/proyecto/decisiones.md`) siguen todas, con la de "Docs del proyecto" cambiada y la nueva de "Auditoría externa"; y `task check` en verde.
+- [x] 1.1 `git mv docs/proyecto/decisiones.md docs/base/decisiones.md` y actualizar los enlaces de D1. Verificar: `git grep -n 'docs/proyecto/decisiones' -- ':!openspec/changes/archive'` solo da resultados en esta change, y `task check` en verde.
+- [x] 1.2 Reducirlo a registro según D4, con la fila de la auditoría externa (D6) y el replanteamiento de "Docs del proyecto". Verificar: las filas de la sección 2 antes del cambio (`git show main:docs/proyecto/decisiones.md`) siguen todas, con la de "Docs del proyecto" cambiada y la nueva de "Auditoría externa"; y `task check` en verde.
 
 ## 2. Plantillas y skill
 

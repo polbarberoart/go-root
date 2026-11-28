@@ -1,6 +1,6 @@
 # go-root
 
-Base agnóstica para desarrollar apps con Go, templ, htmx y PostgreSQL trabajando con agentes. Qué es y por qué existe: [decisiones](docs/proyecto/decisiones.md), sección 1.
+Base agnóstica para desarrollar apps con Go, templ, htmx y PostgreSQL trabajando con agentes. Qué es y por qué existe: [decisiones](docs/base/decisiones.md), sección 1.
 
 **En español**: textos, documentación y comentarios. Identificadores en inglés.
 
@@ -12,7 +12,7 @@ Todo `.md` de `docs/` está aquí; lo comprueba `TestRepoDocsIndexComplete`.
 
 | Documento | Para qué | Léelo cuando… |
 |---|---|---|
-| [docs/proyecto/decisiones.md](docs/proyecto/decisiones.md) | Registro de decisiones del proyecto: qué se decidió, por qué y qué está abierto | empieces una sesión, antes de proponer nada |
+| [docs/base/decisiones.md](docs/base/decisiones.md) | Registro de decisiones de la base go-root: qué se decidió, por qué y qué está abierto | propongas un cambio a la base o dudes del porqué de una norma |
 | [docs/base/bd.md](docs/base/bd.md) | Datos, esquema, migraciones, roles de BD y sus trampas | toques migraciones, queries, `platform/db`, `platform/migrate` o el esquema de una app |
 | [docs/base/seguridad.md](docs/base/seguridad.md) | Modelo de amenaza y cómo se cumple cada parte | diseñes o revises algo que toque rutas, autorización, datos personales, secretos, dependencias o lo que llega al navegador |
 | [docs/base/herramientas.md](docs/base/herramientas.md) | Dónde vive cada herramienta, criterio de versiones, cuándo se suben, revisión mensual y trampas | añadas, subas o fijes una herramienta, una dependencia o una imagen |
@@ -130,5 +130,5 @@ El modelo de amenaza y cómo se cumple están en `docs/base/seguridad.md`. Lo fi
 
 - **Toda decisión de arquitectura o diseño se contrasta antes con la fuente oficial** de la versión fijada (APIs de Go: `go doc`; seguridad: go.dev/doc/security y OWASP). Si la página tiene más de un año, se confirma en otra fuente oficial o se marca como no confirmada.
 - **La fuente y la fecha de consulta se anotan** donde se escribe la decisión. La memoria del modelo propone, nunca decide.
-- **Las decisiones se escriben en el documento al que afectan**: `docs/base/` para las normas, `decisiones.md` para el proyecto y el design para la change. La memoria del agente solo apunta a ellos.
+- **Las decisiones se escriben en el documento al que afectan**: `docs/base/` para las normas y las decisiones de la base (`docs/base/decisiones.md`), `docs/proyecto/` para las de cada proyecto y el design para la change. La memoria del agente solo apunta a ellos.
 - **Al descubrir una trampa nueva**, se añade a la sección "Trampas" de su documento de `docs/base/`, con la fecha.
