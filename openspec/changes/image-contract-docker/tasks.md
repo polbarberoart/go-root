@@ -26,4 +26,4 @@
 - [x] 5.1 Actualizar `docs/proyecto/decisiones.md` (D7). Verificar: `task check` en verde.
 - [x] 5.2 Comprobar que "Puerto asignado", "Segunda señal" y "Usuario" tienen su comentario `// Escenario: image-contract › …`. Verificar: `git grep`.
 - [x] 5.3 Revisión de código del diff completo de la change (`/code-review`), corrigiendo lo real con el test en rojo primero. Verificar: los hallazgos quedan corregidos o anotados con su motivo.
-- [ ] 5.4 `task ci` en verde en local y PR con la CI en verde, incluida la construcción de la imagen en Linux. Verificar: checks de la PR.
+- [x] 5.4 `task ci` en verde en local y PR con la CI en verde, incluida la construcción de la imagen en Linux. Verificar: checks de la PR.
