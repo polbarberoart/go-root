@@ -38,7 +38,7 @@
   8. La proposal decía 11 comentarios y anunciaba `vendored_test.go`: son 12, y ese fichero no cambia.
   9. D3 no describía la skill tal como quedó (`origin/main`, cinco preguntas): actualizada.
   10. La excepción de subagentes era ambigua: ahora solo vale para `/code-review` en Claude Code.
-- [ ] 6.3 `task ci` en verde en local, y PR con la CI en verde. Verificar: checks de la PR.
+- [x] 6.3 `task ci` en verde en local, y PR con la CI en verde. Verificar: checks de la PR. *Hecho*: `task ci` en verde en local; PR #12 con `check` y CodeQL en verde.
 
 ## Workflow follow-up
 
