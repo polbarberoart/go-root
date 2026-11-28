@@ -90,7 +90,9 @@ func Middleware(logger *slog.Logger, next http.Handler) http.Handler {
 			// (server.go:1960 en Go 1.27.4, err != ErrAbortHandler), y uno
 			// envuelto acabaría en su log con su texto y la traza.
 			if err, ok := v.(error); ok && errors.Is(err, http.ErrAbortHandler) {
-				logRequest(logger, r2, ri, rec.statusOr200(), time.Since(start), true)
+				// rec.status y no statusOr200: si no se escribió nada, net/http
+				// corta sin enviar respuesta y el log registra 0, no 200.
+				logRequest(logger, r2, ri, rec.status, time.Since(start), true)
 				panic(http.ErrAbortHandler)
 			}
 			// Solo el tipo del valor: su texto puede llevar datos de la

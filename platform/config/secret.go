@@ -1,12 +1,15 @@
 package config
 
-import "log/slog"
+import (
+	"fmt"
+	"log/slog"
+)
 
 const redacted = "[REDACTED]"
 
 // Secret guarda un valor que nunca debe salir en un log, un error ni la
-// salida de un comando. Se imprime como [REDACTED] con slog, fmt (%v, %+v,
-// %s, %q, %#v) y JSON, y solo se lee con Reveal.
+// salida de un comando. Se imprime como [REDACTED] con slog, JSON y
+// cualquier verbo de fmt, y solo se lee con Reveal.
 type Secret struct {
 	value string
 }
@@ -24,6 +27,13 @@ func (s Secret) Reveal() string {
 
 // String implementa fmt.Stringer.
 func (Secret) String() string { return redacted }
+
+// Format implementa fmt.Formatter: cada verbo de fmt (también %d, %t, %o…,
+// que no pasan por String y harían que fmt imprimiera el campo interno) da
+// [REDACTED] con ese verbo.
+func (Secret) Format(f fmt.State, verb rune) {
+	_, _ = fmt.Fprintf(f, fmt.FormatString(f, verb), redacted)
+}
 
 // GoString implementa fmt.GoStringer (%#v).
 func (Secret) GoString() string { return redacted }

@@ -120,3 +120,21 @@ func TestNewRejectsNonURL(t *testing.T) {
 		t.Errorf("el error enseña el valor: %q", f.msg)
 	}
 }
+
+// pgx da preferencia a dbname (o database) de la query sobre la ruta de la
+// URL: si TEST_DATABASE_URL lo lleva, la BD de test no puede heredarlo.
+// Hallazgo 3 de /code-review del 28-11-2026 (platform-review-fixes).
+func TestNewIgnoresDBNameInQuery(t *testing.T) {
+	for _, key := range []string{"dbname", "database"} {
+		t.Run(key, func(t *testing.T) {
+			t.Setenv("TEST_DATABASE_URL", pgtest.AdminURL()+"&"+key+"=goroot")
+			var name string
+			if err := connect(t, pgtest.New(t)).QueryRow(t.Context(), "SELECT current_database()").Scan(&name); err != nil {
+				t.Fatal(err)
+			}
+			if !strings.HasPrefix(name, "test_") {
+				t.Errorf("con %s=goroot en TEST_DATABASE_URL, la conexión llega a %q; quiero la BD de test (test_…)", key, name)
+			}
+		})
+	}
+}

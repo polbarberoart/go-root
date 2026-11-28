@@ -76,6 +76,12 @@ func New(t testing.TB) string {
 	})
 
 	u.Path = "/" + name
+	// pgx da preferencia a dbname o database de la query sobre la ruta: se
+	// quitan para que la conexión llegue siempre a la BD de test.
+	q := u.Query()
+	q.Del("dbname")
+	q.Del("database")
+	u.RawQuery = q.Encode()
 	return u.String()
 }
 
