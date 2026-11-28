@@ -32,7 +32,7 @@ const versionTable = "goose_db_version"
 //     nuevo): nil, con un aviso en el log con las dos versiones.
 //
 // goose crea la tabla de versiones si no existe al consultar el estado
-// (.claude/rules/bd.md, Trampas): por eso antes se comprueba con
+// (docs/base/bd.md, Trampas): por eso antes se comprueba con
 // to_regclass, que solo lee.
 func CheckSchema(ctx context.Context, pool *pgxpool.Pool, migrations fs.FS, logger *slog.Logger) error {
 	var exists bool

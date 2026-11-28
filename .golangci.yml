@@ -1,5 +1,5 @@
 # golangci-lint v2 (versión fijada en tools/golangci-lint/go.mod). Decisión:
-# D5 de openspec/changes/quality-gate/design.md. Fuente:
+# D5 de openspec/changes/archive/2026-11-28-quality-gate/design.md. Fuente:
 # golangci-lint.run/docs/configuration/file y /docs/linters/configuration
 # (consultadas el 21-11-2026 en fde-platform); comprobado con
 # `golangci-lint config verify`.

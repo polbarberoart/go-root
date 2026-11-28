@@ -9,7 +9,7 @@ import (
 // ProcessFinished escribe la última línea de un proceso que termina (migrate
 // y, en el futuro, los procesos programados): process, outcome (ok o error)
 // y duration_ms. Con ella, la monitorización detecta los fallos y, por su
-// ausencia, los procesos que no corren (docs/soluciones.md, "Monitorización").
+// ausencia, los procesos que no corren (spec image-contract, "Fin de un proceso").
 func ProcessFinished(ctx context.Context, logger *slog.Logger, process string, start time.Time, err error) {
 	attrs := []slog.Attr{
 		slog.String("process", process),
