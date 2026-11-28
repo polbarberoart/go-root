@@ -52,3 +52,21 @@ func TestLoadConfigReadsAppRole(t *testing.T) {
 		t.Errorf("appRole = %q; se esperaba app_seed_app", cfg.appRole)
 	}
 }
+
+// Al fallar migrate, su última línea de log es la de fin de proceso, sin
+// una línea "exit" detrás que repita el error (auditoría externa del
+// 28-11-2026, hallazgo 4). La URL es válida pero no hay nadie escuchando.
+// Escenario: image-contract › Fin de un proceso › Migrate termina
+func TestRunMigrateErrorLastLine(t *testing.T) {
+	t.Setenv("APP_ENV", "local")
+	t.Setenv("DATABASE_URL", "postgres://u:p@127.0.0.1:1/x?connect_timeout=1")
+	var stdout, stderr bytes.Buffer
+	if code := run(context.Background(), []string{"migrate"}, &stdout, &stderr); code == 0 {
+		t.Fatal("migrate contra una BD que no responde terminó con 0")
+	}
+	lines := strings.Split(strings.TrimSpace(stdout.String()), "\n")
+	last := lines[len(lines)-1]
+	if !strings.Contains(last, `"msg":"process finished"`) || !strings.Contains(last, `"outcome":"error"`) {
+		t.Errorf("la última línea no es la de fin de proceso con error: %s\nlog completo:\n%s", last, stdout.String())
+	}
+}

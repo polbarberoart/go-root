@@ -57,11 +57,15 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	switch cmd {
 	case "serve":
 		err = serve(ctx, logger, cfg)
+		if err != nil {
+			logger.ErrorContext(ctx, "exit", "error", err.Error())
+		}
 	case "migrate":
+		// migrate.Up ya escribe la línea de fin de proceso con el error, y
+		// tiene que ser la última (spec image-contract, "Fin de un proceso").
 		err = migrate.Up(ctx, cfg.databaseURL, migrations.FS, logger, cfg.appRole)
 	}
 	if err != nil {
-		logger.ErrorContext(ctx, "exit", "error", err.Error())
 		return 1
 	}
 	return 0
