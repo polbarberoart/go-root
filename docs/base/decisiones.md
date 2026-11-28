@@ -104,13 +104,13 @@ Vienen de `docs/soluciones.md` de `fde-platform` (`e05c563`); solo las que afect
 | 5a | Normas | `CLAUDE.md`, `.claude/rules/*`, `docs/soluciones.md`, `docs/runbooks/github.md`, `openspec/config.yaml` | **Hecha** (change `base-norms`): `AGENTS.md`, `docs/base/`, revisión de código antes de cada PR, `openspec/config.yaml` y hallazgo 8. No se traen `go-modern` (lo cubre `modernize`), `.claude/settings.json` ni el runbook. Las vulnerabilidades de `tools/go.mod` que encontró la primera revisión mensual, en `fix/tools-vulns` |
 | 5b | Docs del proyecto | — | **Hecha** (change `project-docs`): plantillas de `docs/proyecto/`, skill `iniciar-proyecto` y este registro movido a `docs/base/`. Sin test de `POR-RELLENAR` |
 | 6 | Skill `deploy-gcp` | `docs/despliegue/gcp-lab.md`, `deploy/lab/`, spec `platform-lab-deployment` | **Descartada** (Pol, 28-11-2026), con las premisas de despliegue y la monitorización de `fde-platform`: fila "Despliegue" de la sección 2 |
-| 7 | Cierre | — | **Auditoría externa hecha** (abajo; PRs #18 a #20 y `fix/audit-closure`). Falta archivar `fde-platform` en GitHub |
+| 7 | Cierre | — | **Hecha**: auditoría externa (abajo; PRs #18 a #20 y #22) y `fde-platform` archivado en GitHub, en solo lectura (28-11-2026) |
 
-**Siguiente: archivar `fde-platform`** (pieza 7). El detalle de cada pieza hecha está en su change (en `openspec/changes/archive/` una vez archivada).
+**La base está cerrada.** Lo siguiente es el primer proyecto, que trae lo aplazado de la fila "Alcance de la base" cuando lo necesite. El detalle de cada pieza hecha está en su change (en `openspec/changes/archive/` una vez archivada).
 
 ### Auditoría externa (28-11-2026)
 
-Antigravity con Gemini, sobre `main` en `c7bdc0b`, en solo lectura. Los comentarios del código que citan "auditoría externa del 28-11-2026, hallazgo N" apuntan a esta lista. Se corrigió en cuatro ramas: `fix/secret-and-app-role` (#18), `fix/runtime` (#19), `fix/gate` (#20) y `fix/audit-closure`.
+Antigravity con Gemini, sobre `main` en `c7bdc0b`, en solo lectura. Los comentarios del código que citan "auditoría externa del 28-11-2026, hallazgo N" apuntan a esta lista. Se corrigió en cuatro ramas: `fix/secret-and-app-role` (#18), `fix/runtime` (#19), `fix/gate` (#20) y `fix/audit-closure` (#22).
 
 1. `config.Secret` se imprimía en claro como campo no exportado de un struct. Corregido (#18): el valor va dentro de una función.
 2. `checkAppRole` aceptaba un miembro de un superusuario, de `pg_write_all_data` o, sin herencia, de un rol con `CREATE`. Corregido (#18): se mira cada rol del que es miembro, también `CREATEDB` y `CREATEROLE`.
@@ -123,7 +123,7 @@ Antigravity con Gemini, sobre `main` en `c7bdc0b`, en solo lectura. Los comentar
 9. `CheckSchema` no se probaba con el rol de la app. Corregido (#18).
 10. La versión de Go solo se comprobaba en un `go.mod`, y `FROM golang` sin etiqueta pasaba. Corregido (#20).
 11. `check:gen` no veía un `*_templ.go` sin versionar. Corregido (#20).
-12. El alcance de la base no cuadraba con el cierre, y app-seed iba sin cabeceras básicas. Aplazamiento decidido (fila "Alcance de la base") y cabeceras en app-seed (`fix/audit-closure`).
+12. El alcance de la base no cuadraba con el cierre, y app-seed iba sin cabeceras básicas. Aplazamiento decidido (fila "Alcance de la base") y cabeceras en app-seed (#22).
 13. El rol de la app conservaba `USAGE` sobre la secuencia de la tabla de versiones. Corregido (#18).
 14. `POST /healthz` llegaba a la app. Corregido (#19): 405, también con rutas no canónicas.
 15. `DATABASE_URL` ilegible no se nombraba junto a las demás variables. Corregido (#19), sin el valor.
@@ -131,10 +131,10 @@ Antigravity con Gemini, sobre `main` en `c7bdc0b`, en solo lectura. Los comentar
 17. Dependabot juntaba golang y distroless y esperaba 30 días con imágenes exentas. Corregido (#20).
 18. Tests de apagado con `time.Sleep` a ciegas. Corregido (#19).
 19. Etiquetas de escenario y citas desfasadas. Corregido (#18 y #19).
-20. Vocabulario solo de Claude Code en `AGENTS.md`. Corregido (`fix/audit-closure`).
+20. Vocabulario solo de Claude Code en `AGENTS.md`. Corregido (#22).
 21. Código sin llamador (`RequestID`, `GoString`, `Version`, `Env.Required`). Borrado (#18 y #19).
 
-Además, de la nota final del auditor: la skill `revisar-codigo` dice qué hacer en un sandbox que bloquea loopback o Docker (`fix/audit-closure`).
+Además, de la nota final del auditor: la skill `revisar-codigo` dice qué hacer en un sandbox que bloquea loopback o Docker (#22).
 
 ## 5. Pendiente de verificar
 
