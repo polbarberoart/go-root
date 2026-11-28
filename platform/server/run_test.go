@@ -11,6 +11,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -83,9 +84,27 @@ func (r *running) wait(t *testing.T, within time.Duration) error {
 	}
 }
 
-func slowApp(d time.Duration, release <-chan struct{}) http.Handler {
+// waitStarted espera a que /slow reciba la petición, con un plazo: si no
+// llega, el test falla con un mensaje en vez de colgarse.
+func waitStarted(t *testing.T, started <-chan struct{}) {
+	t.Helper()
+	select {
+	case <-started:
+	case <-time.After(5 * time.Second):
+		t.Fatal("la petición a /slow no llegó al handler en 5 s")
+	}
+}
+
+// slowApp responde a /slow tras d o al cerrarse release. Si started no es
+// nil, avisa por él al recibir la petición: los tests de apagado esperan
+// ese aviso en vez de dormir (auditoría externa del 28-11-2026, hallazgo
+// 18).
+func slowApp(d time.Duration, release <-chan struct{}, started chan<- struct{}) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /slow", func(w http.ResponseWriter, _ *http.Request) {
+		if started != nil {
+			started <- struct{}{}
+		}
 		select {
 		case <-time.After(d):
 		case <-release:
@@ -103,7 +122,8 @@ func TestGracefulShutdown(t *testing.T) {
 	o := validOptions()
 	o.ShutdownDelay = 300 * time.Millisecond
 	o.ShutdownTimeout = 2 * time.Second
-	r := start(t, o, slowApp(400*time.Millisecond, nil))
+	started := make(chan struct{}, 1)
+	r := start(t, o, slowApp(400*time.Millisecond, nil, started))
 
 	if code, _ := r.get(t, "/readyz"); code != http.StatusOK {
 		t.Fatalf("/readyz antes de SIGTERM = %d", code)
@@ -114,11 +134,20 @@ func TestGracefulShutdown(t *testing.T) {
 		code, body := r.get(t, "/slow")
 		slow <- strings.Join([]string{http.StatusText(code), body}, " ")
 	}()
-	time.Sleep(50 * time.Millisecond)
+	waitStarted(t, started)
 	r.cancel()
-	time.Sleep(50 * time.Millisecond)
 
-	if code, _ := r.get(t, "/readyz"); code != http.StatusServiceUnavailable {
+	// El drenaje empieza al procesar la cancelación, en otra goroutine: se
+	// espera el 503 dentro de ShutdownDelay, en vez de dormir a ciegas.
+	deadline := time.Now().Add(o.ShutdownDelay)
+	code := 0
+	for time.Now().Before(deadline) {
+		if code, _ = r.get(t, "/readyz"); code == http.StatusServiceUnavailable {
+			break
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	if code != http.StatusServiceUnavailable {
 		t.Errorf("/readyz durante el drenaje = %d, quiero 503", code)
 	}
 	if got := <-slow; got != "OK done" {
@@ -142,7 +171,8 @@ func TestShutdownTimeout(t *testing.T) {
 	o := validOptions()
 	o.ShutdownDelay = 10 * time.Millisecond
 	o.ShutdownTimeout = 100 * time.Millisecond
-	r := start(t, o, slowApp(time.Hour, release))
+	started := make(chan struct{}, 1)
+	r := start(t, o, slowApp(time.Hour, release, started))
 
 	go func() {
 		req, _ := http.NewRequestWithContext(t.Context(), http.MethodGet, r.base+"/slow", nil)
@@ -150,7 +180,7 @@ func TestShutdownTimeout(t *testing.T) {
 			_ = resp.Body.Close()
 		}
 	}()
-	time.Sleep(50 * time.Millisecond)
+	waitStarted(t, started)
 	r.cancel()
 
 	if err := r.wait(t, 2*time.Second); err == nil {
@@ -166,7 +196,7 @@ func TestAppRoutesAreLogged(t *testing.T) {
 	// Escenario: image-contract › Log de cada petición › Petición atendida
 	o := validOptions()
 	o.ShutdownDelay = 10 * time.Millisecond
-	r := start(t, o, slowApp(0, nil))
+	r := start(t, o, slowApp(0, nil, nil))
 	r.get(t, "/slow")
 	r.get(t, "/no-existe")
 	logs := r.logs.String()
@@ -174,7 +204,9 @@ func TestAppRoutesAreLogged(t *testing.T) {
 		t.Errorf("quiero las rutas de la app con su patrón y unmatched:\n%s", logs)
 	}
 	r.cancel()
-	_ = r.wait(t, 5*time.Second)
+	if err := r.wait(t, 5*time.Second); err != nil {
+		t.Errorf("serve = %v, quiero nil", err)
+	}
 }
 
 // Durante el drenaje el servidor no mantiene las conexiones keep-alive: cada
@@ -184,7 +216,7 @@ func TestAppRoutesAreLogged(t *testing.T) {
 func TestNoKeepAliveWhileDraining(t *testing.T) {
 	o := validOptions()
 	o.ShutdownDelay = 500 * time.Millisecond
-	r := start(t, o, slowApp(0, nil))
+	r := start(t, o, slowApp(0, nil, nil))
 	closeAfter := func() bool {
 		req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, r.base+"/healthz", nil)
 		if err != nil {
@@ -281,5 +313,66 @@ func TestRunRejectsInvalidOptions(t *testing.T) {
 	err := Run(t.Context(), slog.New(slog.DiscardHandler), Options{}, http.NotFoundHandler())
 	if err == nil || !strings.Contains(err.Error(), "Ready") {
 		t.Errorf("Run con opciones vacías = %v, quiero el error de validación", err)
+	}
+}
+
+// /healthz y /readyz son de la plataforma con cualquier método: un POST
+// no llega a la app, aunque esta tenga una ruta comodín que lo casaría
+// (auditoría externa del 28-11-2026, hallazgo 14).
+// Escenario: image-contract › Salud del proceso › Otro método
+func TestHealthRoutesOtherMethod(t *testing.T) {
+	// Una app sin ServeMux que atiende cualquier petición: el caso peor de
+	// una ruta comodín, y sin la redirección a la ruta limpia de ServeMux.
+	var appCalled atomic.Bool
+	app := http.HandlerFunc(func(http.ResponseWriter, *http.Request) {
+		appCalled.Store(true)
+	})
+	o := validOptions()
+	o.ShutdownDelay = 10 * time.Millisecond
+	o.ShutdownTimeout = time.Second
+	r := start(t, o, app)
+	// Sin keep-alive: el cliente compartido puede dejar una conexión sin
+	// petición, que Shutdown espera hasta 5 s (docs/base/verificacion.md).
+	client := &http.Client{Transport: &http.Transport{DisableKeepAlives: true}}
+	for _, path := range []string{"/healthz", "/readyz"} {
+		req, err := http.NewRequestWithContext(t.Context(), http.MethodPost, r.base+path, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		resp, err := client.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		_ = resp.Body.Close()
+		if resp.StatusCode != http.StatusMethodNotAllowed {
+			t.Errorf("POST %s = %d, quiero 405", path, resp.StatusCode)
+		}
+	}
+	// Una forma no canónica de la ruta tampoco llega a la app: el mux de
+	// salud la redirige a la limpia (revisión de código del 28-11-2026).
+	noRedirect := &http.Client{
+		Transport:     client.Transport,
+		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
+	}
+	for path, want := range map[string]string{"//healthz": "/healthz", "/x/../readyz": "/readyz"} {
+		req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, r.base+path, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		resp, err := noRedirect.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		_ = resp.Body.Close()
+		if resp.StatusCode/100 != 3 || resp.Header.Get("Location") != want {
+			t.Errorf("GET %s = %d, Location %q; quiero una redirección a %s", path, resp.StatusCode, resp.Header.Get("Location"), want)
+		}
+	}
+	if appCalled.Load() {
+		t.Error("una petición a una ruta de salud llegó a la app")
+	}
+	r.cancel()
+	if err := r.wait(t, 5*time.Second); err != nil {
+		t.Errorf("serve = %v, quiero nil", err)
 	}
 }

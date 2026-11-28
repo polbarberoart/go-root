@@ -21,9 +21,15 @@ func newHealth(ready func(context.Context) error, timeout time.Duration, logger 
 	return &health{ready: ready, timeout: timeout, logger: logger}
 }
 
+// Rutas de salud de la plataforma: dispatch las aparta de la app.
+const (
+	healthzPath = "/healthz"
+	readyzPath  = "/readyz"
+)
+
 func (h *health) register(mux *http.ServeMux) {
-	mux.HandleFunc("GET /healthz", h.healthz)
-	mux.HandleFunc("GET /readyz", h.readyz)
+	mux.HandleFunc("GET "+healthzPath, h.healthz)
+	mux.HandleFunc("GET "+readyzPath, h.readyz)
 }
 
 // healthz: el proceso vive. No toca nada externo.

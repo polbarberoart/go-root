@@ -30,6 +30,14 @@ Ningún error, log ni salida de la app MUST contener el valor de una variable de
 - **WHEN** un valor secreto de la configuración se formatea con cualquier verbo de `fmt` (`%v`, `%+v`, `%#v`, `%s`, `%q`, `%d`, `%x`, `%t`…), se registra con `slog` o se serializa a JSON
 - **THEN** la salida es `[REDACTED]` (o su codificación en ese verbo) y nunca contiene el valor
 
+### Requirement: Subcomandos explícitos
+
+La imagen MUST arrancar solo con un subcomando conocido (`serve` o `migrate`), sin argumentos adicionales. Con cualquier otro argumento, MUST terminar con código distinto de cero y mostrar los subcomandos admitidos, sin leer la configuración.
+
+#### Scenario: Subcomando desconocido
+- **WHEN** la imagen arranca sin subcomando, con uno desconocido o con argumentos de más
+- **THEN** termina con código distinto de cero y la salida nombra `serve` y `migrate`
+
 ### Requirement: Escucha en PORT
 
 `serve` MUST escuchar HTTP en todas las interfaces en el puerto de la variable `PORT`.
@@ -45,6 +53,10 @@ Ningún error, log ni salida de la app MUST contener el valor de una variable de
 #### Scenario: BD caída
 - **WHEN** la BD no responde y se pide `/healthz`
 - **THEN** responde 200
+
+#### Scenario: Otro método
+- **WHEN** se pide `/healthz` o `/readyz` con un método distinto de `GET` o `HEAD`
+- **THEN** responde 405 y la petición no llega a la app
 
 ### Requirement: Disponibilidad para recibir tráfico
 
@@ -189,6 +201,10 @@ Un subcomando que termina, como `migrate`, MUST escribir al acabar una línea de
 #### Scenario: Migrate termina
 - **WHEN** `migrate` termina, bien o con error
 - **THEN** su última línea de log lleva el nombre del proceso, el resultado y la duración
+
+#### Scenario: Migrate interrumpido
+- **WHEN** `migrate` recibe una señal de apagado mientras espera el cerrojo o aplica una migración
+- **THEN** deja de esperar o deshace la migración en curso si va en una transacción, termina con código distinto de cero y escribe la línea de fin de proceso con el error
 
 ### Requirement: Permisos del rol de la app tras migrate
 

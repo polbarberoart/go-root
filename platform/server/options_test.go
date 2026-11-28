@@ -2,6 +2,7 @@ package server
 
 import (
 	"context"
+	"encoding/json/v2"
 	"errors"
 	"io"
 	"log/slog"
@@ -84,5 +85,41 @@ func TestSlowClientIsDisconnected(t *testing.T) {
 	}
 	if time.Since(start) > time.Second {
 		t.Errorf("cerró en %v, quiero cerca de ReadHeader (100ms)", time.Since(start))
+	}
+}
+
+// El servidor lleva los cuatro tiempos máximos de Options, y los errores
+// internos de net/http salen como JSON por el logger, nunca en texto a
+// stderr (auditoría externa del 28-11-2026, hallazgo 8).
+// Escenario: image-contract › Tiempos máximos de conexión › Cliente lento
+// Escenario: image-contract › Logs JSON con campos fijos › Arranque
+func TestNewHTTPServerTimeoutsAndErrorLog(t *testing.T) {
+	o := validOptions()
+	o.Timeouts = Timeouts{ReadHeader: 1 * time.Second, Read: 2 * time.Second, Write: 3 * time.Second, Idle: 4 * time.Second, ReadyCheck: time.Second}
+	var logs strings.Builder
+	srv := newHTTPServer(o, http.NotFoundHandler(), slog.New(slog.NewJSONHandler(&logs, nil)))
+	for _, c := range []struct {
+		name      string
+		got, want time.Duration
+	}{
+		{"ReadHeaderTimeout", srv.ReadHeaderTimeout, 1 * time.Second},
+		{"ReadTimeout", srv.ReadTimeout, 2 * time.Second},
+		{"WriteTimeout", srv.WriteTimeout, 3 * time.Second},
+		{"IdleTimeout", srv.IdleTimeout, 4 * time.Second},
+	} {
+		if c.got != c.want {
+			t.Errorf("%s = %v, quiero %v", c.name, c.got, c.want)
+		}
+	}
+	if srv.ErrorLog == nil {
+		t.Fatal("ErrorLog = nil: net/http escribiría en texto a stderr")
+	}
+	srv.ErrorLog.Print("http: TLS handshake error")
+	var line map[string]any
+	if err := json.Unmarshal([]byte(logs.String()), &line); err != nil {
+		t.Fatalf("ErrorLog no escribe JSON: %v\n%s", err, logs.String())
+	}
+	if line["level"] != "ERROR" {
+		t.Errorf("nivel = %v, quiero ERROR", line["level"])
 	}
 }

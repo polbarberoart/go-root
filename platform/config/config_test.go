@@ -25,8 +25,8 @@ func TestValidValues(t *testing.T) {
 		"APP_ENV": "dev",
 	}))
 
-	if got := e.Required("NAME"); got != "fde" {
-		t.Errorf("Required = %q", got)
+	if got := e.Secret("NAME").Reveal(); got != "fde" {
+		t.Errorf("Secret = %q", got)
 	}
 	if got := e.Optional("MISSING", "def"); got != "def" {
 		t.Errorf("Optional sin valor = %q, quiero el valor por defecto", got)
@@ -54,7 +54,7 @@ func TestValidValues(t *testing.T) {
 func TestEmptyCountsAsUnset(t *testing.T) {
 	// Escenario: image-contract › Configuración por variables de entorno › Falta una variable obligatoria
 	e := config.New(lookup(map[string]string{"NAME": "", "PORT": ""}))
-	e.Required("NAME")
+	e.Secret("NAME")
 	if got := e.Int("PORT", 8080, 1, 65535); got != 8080 {
 		t.Errorf("Int vacío = %d, quiero el valor por defecto", got)
 	}
@@ -77,7 +77,6 @@ func TestErrorsNameVariablesNotValues(t *testing.T) {
 		"NEG":      "-1s",
 		"APP_ENV":  secretish,
 	}))
-	e.Required("MISSING")
 	e.Int("PORT", 8080, 1, 65535)
 	e.Int("BIG_PORT", 8080, 1, 65535)
 	e.Duration("DELAY", time.Second)
@@ -90,7 +89,7 @@ func TestErrorsNameVariablesNotValues(t *testing.T) {
 		t.Fatal("Err = nil, quiero errores")
 	}
 	msg := err.Error()
-	for _, name := range []string{"MISSING", "PORT", "BIG_PORT", "DELAY", "NEG", "APP_ENV", "TOKEN"} {
+	for _, name := range []string{"PORT", "BIG_PORT", "DELAY", "NEG", "APP_ENV", "TOKEN"} {
 		if !strings.Contains(msg, name) {
 			t.Errorf("el error no nombra %s:\n%s", name, msg)
 		}

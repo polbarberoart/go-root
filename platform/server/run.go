@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"path"
 	"syscall"
 	"time"
 
@@ -52,11 +53,19 @@ func Run(ctx context.Context, logger *slog.Logger, o Options, app http.Handler) 
 // petición. No monta app bajo un patrón "/" de otro mux: ese mux rellenaría
 // r.Pattern con "/" y, si app copia la petición antes de su propio mux, el
 // log registraría "/" en todas sus rutas.
+//
+// Las dos rutas son de la plataforma con cualquier método: se mira la ruta
+// y no el patrón, porque con otro método mux.Handler devuelve su 405 con el
+// patrón vacío y la petición acabaría en la app, que podría casarla con una
+// ruta comodín (auditoría externa del 28-11-2026, hallazgo 14). Su mux
+// responde 405 a lo que no sea GET o HEAD. La ruta se limpia antes de
+// comparar: una forma no canónica (/x/../readyz) va también a su mux, que
+// redirige a la limpia, y no a la app (revisión de código del 28-11-2026).
 func dispatch(hc *health, app http.Handler) http.Handler {
 	mux := http.NewServeMux()
 	hc.register(mux)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if _, pattern := mux.Handler(r); pattern != "" {
+		if p := path.Clean(r.URL.Path); p == healthzPath || p == readyzPath {
 			mux.ServeHTTP(w, r)
 			return
 		}

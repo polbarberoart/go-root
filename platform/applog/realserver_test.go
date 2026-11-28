@@ -16,7 +16,7 @@ import (
 
 // Estos tests usan un servidor HTTP de verdad: lo que hace net/http con un
 // pánico (su log, el buffer sin vaciar, el corte) y con un 1xx no lo
-// reproduce httptest.ResponseRecorder (CLAUDE.md, "Stack").
+// reproduce httptest.ResponseRecorder (docs/base/verificacion.md).
 
 // realServer arranca h detrás del middleware. Devuelve el servidor, el log de
 // la app y el log de errores de net/http. Los buffers se leen solo después de
@@ -64,6 +64,12 @@ func TestWrappedAbortHandlerDoesNotLeak(t *testing.T) {
 	}
 	if httpLog.Len() != 0 {
 		t.Errorf("net/http ha escrito en su log:\n%s", httpLog)
+	}
+	// La petición llegó al handler: sin esto, un fallo de conexión dejaría
+	// los dos logs vacíos y el test pasaría sin probar nada (auditoría
+	// externa del 28-11-2026, hallazgo 7).
+	if !strings.Contains(appLog.String(), `"route":"GET /p"`) || !strings.Contains(appLog.String(), `"aborted":true`) {
+		t.Errorf("falta la línea de la petición cortada en el log de la app:\n%s", appLog)
 	}
 }
 

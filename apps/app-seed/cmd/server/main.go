@@ -8,6 +8,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"log/slog"
@@ -57,11 +58,15 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	switch cmd {
 	case "serve":
 		err = serve(ctx, logger, cfg)
+		if err != nil {
+			logger.ErrorContext(ctx, "exit", "error", err.Error())
+		}
 	case "migrate":
+		// migrate.Up ya escribe la línea de fin de proceso con el error, y
+		// tiene que ser la última (spec image-contract, "Fin de un proceso").
 		err = migrate.Up(ctx, cfg.databaseURL, migrations.FS, logger, cfg.appRole)
 	}
 	if err != nil {
-		logger.ErrorContext(ctx, "exit", "error", err.Error())
 		return 1
 	}
 	return 0
@@ -87,7 +92,14 @@ func loadConfig(e *config.Env) (appConfig, error) {
 		shutdownTimeout: e.Duration("SHUTDOWN_TIMEOUT", 7*time.Second),
 	}
 	level := e.OneOf("LOG_LEVEL", "info", applog.Levels...)
-	if err := e.Err(); err != nil {
+	// La sintaxis de DATABASE_URL se valida aquí para nombrarla junto al
+	// resto de variables mal (auditoría externa del 28-11-2026, hallazgo
+	// 15). db.ParseConfig nunca devuelve el valor ni el error de pgx.
+	var urlErr error
+	if c.databaseURL.Reveal() != "" {
+		_, urlErr = db.ParseConfig(c.databaseURL)
+	}
+	if err := errors.Join(e.Err(), urlErr); err != nil {
 		return appConfig{}, err
 	}
 	var err error
