@@ -30,6 +30,8 @@ En Claude Code no se usa esta skill: se usa `/code-review`.
 
 4. **Comprueba cada hallazgo antes de darlo por bueno**: reprodúcelo con un test o un comando, o señala en el código el camino exacto que falla. Si depende de `net/http`, compruébalo con un servidor o un proceso real, no con `httptest.ResponseRecorder`. Lo que no puedas comprobar, márcalo como "sin comprobar".
 
+   **Si tu entorno bloquea algo** (conexiones a `127.0.0.1`, Docker o el Postgres del compose, como en un sandbox), los tests que lo necesitan fallan o se saltan por el entorno, no por el repo. Dilo así en la entrega: qué no pudiste ejecutar y por qué, como "no verificado por el entorno". Nunca lo cuentes como un fallo del repo ni como algo que pasa. Y desconfía de un test que pasa en ese entorno: si no comprueba que llegó a ejecutar lo que prueba, puede pasar sin probar nada (auditoría externa del 28-11-2026, hallazgo 7).
+
 5. **Entrega los hallazgos ordenados por gravedad.** Cada uno con:
    - fichero y línea;
    - qué falla, en una frase;

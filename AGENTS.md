@@ -85,7 +85,7 @@ En cada revisión: ¿qué código se puede borrar sin que falle ningún escenari
 
 El modelo de amenaza y cómo se cumple están en `docs/base/seguridad.md`. Lo firme:
 
-- **Denegación por defecto, impuesta por la herramienta**: cada ruta declara su regla de acceso, y una ruta pública es explícita. El registrador que lo impone está pendiente de construir.
+- **Denegación por defecto, impuesta por la herramienta**: cada ruta declara su regla de acceso, y una ruta pública es explícita. El registrador que lo impone llega con el primer proyecto que tenga rutas privadas (`docs/base/decisiones.md`, "Alcance de la base").
 - **Autorización sobre el objeto**: la query filtra por el ámbito del usuario. "No existe" y "no es tuyo" dan el mismo 404. Ocultar un botón no es control de acceso.
 - **Aislamiento**: cada proyecto tiene su repo, su despliegue, su BD y sus credenciales. go-root es público: nada de clientes aquí, nunca; lo que sube de un proyecto se anonimiza.
 - **Ningún secreto** en la salida de un comando, en un commit, en un documento, en los logs ni en variables de entorno en claro dentro del repo (excepción: las credenciales de desarrollo del compose).
@@ -105,6 +105,8 @@ El modelo de amenaza y cómo se cumple están en `docs/base/seguridad.md`. Lo fi
   5. **PR** → revisión de Pol (**toda migración se revisa a mano**) → la fusiona Pol.
 
   Las tareas de cierre llegan a cada `tasks.md` por las reglas de `openspec/config.yaml`. Los procedimientos de `/opsx:*` no se editan: OpenSpec los regenera.
+
+  **En pi y Antigravity**, los `/opsx:*` son skills: `/opsx:explore` → `openspec-explore`, `/opsx:propose` → `openspec-propose`, `/opsx:apply` → `openspec-apply-change`, `/opsx:archive` → `openspec-archive-change`.
 - **Revisión de código, paso fijo antes de abrir cada PR** (sea de una change o de una rama `fix/`):
   - Se revisa el diff completo contra `main`: errores de lógica, seguridad contra `docs/base/seguridad.md` y código que sobra.
   - Cada hallazgo se comprueba en el código, con un servidor o un proceso real si depende de `net/http`.
@@ -139,5 +141,5 @@ El modelo de amenaza y cómo se cumple están en `docs/base/seguridad.md`. Lo fi
 
 - **Toda decisión de arquitectura o diseño se contrasta antes con la fuente oficial** de la versión fijada (APIs de Go: `go doc`; seguridad: go.dev/doc/security y OWASP). Si la página tiene más de un año, se confirma en otra fuente oficial o se marca como no confirmada.
 - **La fuente y la fecha de consulta se anotan** donde se escribe la decisión. La memoria del modelo propone, nunca decide.
-- **Las decisiones se escriben en el documento al que afectan**: `docs/base/` para las normas y las decisiones de la base (`docs/base/decisiones.md`), `docs/proyecto/` para las de cada proyecto y el design para la change. La memoria del agente solo apunta a ellos.
+- **Las decisiones se escriben en el documento al que afectan**: `docs/base/` para las normas y las decisiones de la base (`docs/base/decisiones.md`), `docs/proyecto/` para las de cada proyecto y el design para la change. La memoria propia de cada agente, si la tiene, solo apunta a ellos.
 - **Al descubrir una trampa nueva**, se añade a la sección "Trampas" de su documento de `docs/base/`, con la fecha.
