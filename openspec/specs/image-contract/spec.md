@@ -26,6 +26,10 @@ Ningún error, log ni salida de la app MUST contener el valor de una variable de
 - **WHEN** `DATABASE_URL` tiene un valor no válido que incluye una contraseña
 - **THEN** el error nombra `DATABASE_URL` y ni la contraseña ni ninguna parte del valor aparecen en la salida
 
+#### Scenario: Secreto con cualquier formato
+- **WHEN** un valor secreto de la configuración se formatea con cualquier verbo de `fmt` (`%v`, `%+v`, `%#v`, `%s`, `%q`, `%d`, `%x`, `%t`…), se registra con `slog` o se serializa a JSON
+- **THEN** la salida es `[REDACTED]` (o su codificación en ese verbo) y nunca contiene el valor
+
 ### Requirement: Escucha en PORT
 
 `serve` MUST escuchar HTTP en todas las interfaces en el puerto de la variable `PORT`.
@@ -118,6 +122,10 @@ Cada petición HTTP MUST producir una línea de log con un id de petición propi
 - **WHEN** un handler corta la respuesta a propósito (`http.ErrAbortHandler`)
 - **THEN** la línea de log de la petición lleva `aborted: true`; en una petición que no se corta, el campo no aparece
 
+#### Scenario: Corte antes de enviar nada
+- **WHEN** un handler corta la respuesta (`http.ErrAbortHandler`) sin haber escrito cabeceras ni cuerpo
+- **THEN** la línea de log lleva estado 0, porque el cliente no recibió ninguna respuesta, y `aborted: true`
+
 ### Requirement: La URL no llega a los logs
 
 Los logs MUST NOT contener la URL pedida, su query ni el cuerpo de la petición: la ruta se registra como el patrón con el que se registró, de modo que un token dentro de la URL nunca llega a un log.
@@ -209,3 +217,7 @@ Si la configuración nombra el rol de la app, `migrate` MUST, tras aplicar las m
 #### Scenario: Sin rol configurado
 - **WHEN** se ejecuta `migrate` sin rol de la app configurado
 - **THEN** aplica las migraciones y no concede permisos a nadie
+
+#### Scenario: Rol con DDL indirecto
+- **WHEN** el rol de la app pertenece al rol de migrate o al propietario de una tabla de la app, tiene `CREATE` en el esquema `public` o tiene `CREATE` en la BD
+- **THEN** `migrate` sale con código distinto de cero sin conceder nada, y el error nombra la variable de configuración, nunca el rol
