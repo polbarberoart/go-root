@@ -106,7 +106,7 @@ El modelo de amenaza y cómo se cumple están en `docs/base/seguridad.md`. Lo fi
 
   Las tareas de cierre llegan a cada `tasks.md` por las reglas de `openspec/config.yaml`. Los procedimientos de `/opsx:*` no se editan: OpenSpec los regenera.
 
-  **En pi y Antigravity**, los `/opsx:*` son skills: `/opsx:explore` → `openspec-explore`, `/opsx:propose` → `openspec-propose`, `/opsx:apply` → `openspec-apply-change`, `/opsx:archive` → `openspec-archive-change`.
+  **En pi y Antigravity**, los `/opsx:*` son skills: `/opsx:explore` → `openspec-explore`, `/opsx:propose` → `openspec-propose`, `/opsx:apply` → `openspec-apply-change`, `/opsx:archive` → `openspec-archive-change`. No están en el repo: `openspec init` las instala en el usuario (`~/.agents/skills/`; `docs/base/decisiones.md`, fila "OpenSpec").
 - **Revisión de código, paso fijo antes de abrir cada PR** (sea de una change o de una rama `fix/`):
   - Se revisa el diff completo contra `main`: errores de lógica, seguridad contra `docs/base/seguridad.md` y código que sobra.
   - Cada hallazgo se comprueba en el código, con un servidor o un proceso real si depende de `net/http`.

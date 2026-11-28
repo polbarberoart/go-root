@@ -70,7 +70,7 @@ Cada change que lo toque lo revisa en su design (sección Seguridad) y en la rev
 
 ## Identidad y autorización
 
-**Aplazado al primer proyecto que lo necesite**: el registrador de rutas, la auth OIDC y el login de desarrollo están en el alcance de la base, pero nacen en el primer proyecto con rutas privadas y suben a `platform/` por la regla de los dos (`decisiones.md`, "Alcance de la base"). Estas son las normas con las que se construirán. Hasta entonces, app-seed solo tiene rutas públicas.
+**Aplazado al primer proyecto que lo necesite**: el registrador de rutas, la auth OIDC y el login de desarrollo están en el alcance de la base, pero nacen en el primer proyecto con rutas privadas y suben a `platform/` por la regla de los dos (`decisiones.md`, "Alcance de la base"). Estas son las normas con las que se construirán. Hasta entonces, app-seed solo tiene rutas públicas y las registra con `ServeMux` directamente: es la excepción mientras no exista el registrador, nunca un patrón para rutas privadas.
 
 - **Rutas**:
   - Se registran con el registrador de la plataforma, que exige la regla de acceso en la firma. `ServeMux` no se usa directamente.
