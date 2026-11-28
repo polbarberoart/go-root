@@ -11,6 +11,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -282,4 +283,36 @@ func TestRunRejectsInvalidOptions(t *testing.T) {
 	if err == nil || !strings.Contains(err.Error(), "Ready") {
 		t.Errorf("Run con opciones vacías = %v, quiero el error de validación", err)
 	}
+}
+
+// /healthz y /readyz son de la plataforma con cualquier método: un POST
+// no llega a la app, aunque esta tenga una ruta comodín que lo casaría
+// (auditoría externa del 28-11-2026, hallazgo 14).
+// Escenario: image-contract › Salud del proceso › Otro método
+func TestHealthRoutesOtherMethod(t *testing.T) {
+	var appCalled atomic.Bool
+	app := http.NewServeMux()
+	app.HandleFunc("POST /{slug}", func(w http.ResponseWriter, _ *http.Request) {
+		appCalled.Store(true)
+	})
+	r := start(t, validOptions(), app)
+	for _, path := range []string{"/healthz", "/readyz"} {
+		req, err := http.NewRequestWithContext(t.Context(), http.MethodPost, r.base+path, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		resp, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		_ = resp.Body.Close()
+		if resp.StatusCode != http.StatusMethodNotAllowed {
+			t.Errorf("POST %s = %d, quiero 405", path, resp.StatusCode)
+		}
+	}
+	if appCalled.Load() {
+		t.Error("POST a una ruta de salud llegó a la app")
+	}
+	r.cancel()
+	_ = r.wait(t, 5*time.Second)
 }

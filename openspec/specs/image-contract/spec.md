@@ -54,6 +54,10 @@ La imagen MUST arrancar solo con un subcomando conocido (`serve` o `migrate`), s
 - **WHEN** la BD no responde y se pide `/healthz`
 - **THEN** responde 200
 
+#### Scenario: Otro método
+- **WHEN** se pide `/healthz` o `/readyz` con un método distinto de `GET` o `HEAD`
+- **THEN** responde 405 y la petición no llega a la app
+
 ### Requirement: Disponibilidad para recibir tráfico
 
 `GET /readyz` MUST responder 200 solo si la app no está apagándose y la BD responde dentro de un tiempo máximo corto. En otro caso, 503. El cuerpo no lleva detalles internos ni la causa. No exige login.
