@@ -84,6 +84,17 @@ func (r *running) wait(t *testing.T, within time.Duration) error {
 	}
 }
 
+// waitStarted espera a que /slow reciba la petición, con un plazo: si no
+// llega, el test falla con un mensaje en vez de colgarse.
+func waitStarted(t *testing.T, started <-chan struct{}) {
+	t.Helper()
+	select {
+	case <-started:
+	case <-time.After(5 * time.Second):
+		t.Fatal("la petición a /slow no llegó al handler en 5 s")
+	}
+}
+
 // slowApp responde a /slow tras d o al cerrarse release. Si started no es
 // nil, avisa por él al recibir la petición: los tests de apagado esperan
 // ese aviso en vez de dormir (auditoría externa del 28-11-2026, hallazgo
@@ -123,7 +134,7 @@ func TestGracefulShutdown(t *testing.T) {
 		code, body := r.get(t, "/slow")
 		slow <- strings.Join([]string{http.StatusText(code), body}, " ")
 	}()
-	<-started
+	waitStarted(t, started)
 	r.cancel()
 
 	// El drenaje empieza al procesar la cancelación, en otra goroutine: se
@@ -169,7 +180,7 @@ func TestShutdownTimeout(t *testing.T) {
 			_ = resp.Body.Close()
 		}
 	}()
-	<-started
+	waitStarted(t, started)
 	r.cancel()
 
 	if err := r.wait(t, 2*time.Second); err == nil {
@@ -310,9 +321,10 @@ func TestRunRejectsInvalidOptions(t *testing.T) {
 // (auditoría externa del 28-11-2026, hallazgo 14).
 // Escenario: image-contract › Salud del proceso › Otro método
 func TestHealthRoutesOtherMethod(t *testing.T) {
+	// Una app sin ServeMux que atiende cualquier petición: el caso peor de
+	// una ruta comodín, y sin la redirección a la ruta limpia de ServeMux.
 	var appCalled atomic.Bool
-	app := http.NewServeMux()
-	app.HandleFunc("POST /{slug}", func(w http.ResponseWriter, _ *http.Request) {
+	app := http.HandlerFunc(func(http.ResponseWriter, *http.Request) {
 		appCalled.Store(true)
 	})
 	o := validOptions()
@@ -336,8 +348,28 @@ func TestHealthRoutesOtherMethod(t *testing.T) {
 			t.Errorf("POST %s = %d, quiero 405", path, resp.StatusCode)
 		}
 	}
+	// Una forma no canónica de la ruta tampoco llega a la app: el mux de
+	// salud la redirige a la limpia (revisión de código del 28-11-2026).
+	noRedirect := &http.Client{
+		Transport:     client.Transport,
+		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
+	}
+	for path, want := range map[string]string{"//healthz": "/healthz", "/x/../readyz": "/readyz"} {
+		req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, r.base+path, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		resp, err := noRedirect.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		_ = resp.Body.Close()
+		if resp.StatusCode/100 != 3 || resp.Header.Get("Location") != want {
+			t.Errorf("GET %s = %d, Location %q; quiero una redirección a %s", path, resp.StatusCode, resp.Header.Get("Location"), want)
+		}
+	}
 	if appCalled.Load() {
-		t.Error("POST a una ruta de salud llegó a la app")
+		t.Error("una petición a una ruta de salud llegó a la app")
 	}
 	r.cancel()
 	if err := r.wait(t, 5*time.Second); err != nil {

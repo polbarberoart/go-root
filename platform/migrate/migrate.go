@@ -39,13 +39,21 @@ import (
 // Una señal de apagado (SIGTERM o SIGINT) cancela lo que esté haciendo,
 // también la espera del cerrojo, y Up termina con error y su línea de fin
 // de proceso, como server.Run en serve (auditoría externa del 28-11-2026,
-// hallazgo 5). La migración en curso se deshace con su transacción.
+// hallazgo 5). La migración en curso se deshace con su transacción; una
+// marcada -- +goose NO TRANSACTION queda a medias (docs/base/bd.md,
+// "Trampas"). Una segunda señal termina el proceso en el acto.
 func Up(ctx context.Context, databaseURL config.Secret, migrations fs.FS, logger *slog.Logger, appRole string) (err error) {
 	start := time.Now()
 	logCtx := ctx
 	defer func() { applog.ProcessFinished(logCtx, logger, "migrate", start, err) }()
 	ctx, stop := signal.NotifyContext(ctx, syscall.SIGTERM, os.Interrupt)
 	defer stop()
+	// Tras la primera señal se deja de capturar, como en server.Run: una
+	// segunda termina el proceso aunque la migración no responda.
+	go func() {
+		<-ctx.Done()
+		stop()
+	}()
 
 	// Validada en db.ParseConfig, que nunca deja salir el valor en un error.
 	cfg, err := db.ParseConfig(databaseURL)

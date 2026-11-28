@@ -5,6 +5,7 @@ package migrate_test
 import (
 	"bytes"
 	"context"
+	"errors"
 	"log/slog"
 	"os"
 	"os/signal"
@@ -208,8 +209,10 @@ func TestUpStopsOnSignal(t *testing.T) {
 	for {
 		select {
 		case err := <-done:
-			if err == nil {
-				t.Fatal("Up interrumpido = nil, quiero error")
+			// La cancelación y no otro error cualquiera: si no, un fallo de
+			// conexión haría pasar el test sin señal.
+			if !errors.Is(err, context.Canceled) {
+				t.Fatalf("Up interrumpido = %v, quiero un error de cancelación", err)
 			}
 			if !strings.Contains(logs.String(), `"msg":"process finished"`) || !strings.Contains(logs.String(), `"outcome":"error"`) {
 				t.Errorf("falta la línea de fin de proceso con error:\n%s", logs.String())

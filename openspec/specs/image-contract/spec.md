@@ -204,7 +204,7 @@ Un subcomando que termina, como `migrate`, MUST escribir al acabar una línea de
 
 #### Scenario: Migrate interrumpido
 - **WHEN** `migrate` recibe una señal de apagado mientras espera el cerrojo o aplica una migración
-- **THEN** deja de esperar o deshace la migración en curso, termina con código distinto de cero y escribe la línea de fin de proceso con el error
+- **THEN** deja de esperar o deshace la migración en curso si va en una transacción, termina con código distinto de cero y escribe la línea de fin de proceso con el error
 
 ### Requirement: Permisos del rol de la app tras migrate
 
