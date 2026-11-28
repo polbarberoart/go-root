@@ -11,7 +11,7 @@
 | `Dockerfile` | Copia adaptada (D1) |
 | `.dockerignore` | Copia; la lista de lo que entra cambia `internal/` por `platform/` (D1) |
 | `apps/app-seed/contract_test.go` | Nuevo. Toma de `internal/devtools/contract/target_test.go` las ideas de `launch` y la espera a `/healthz`, reducidas a lo que usa; la salida va a un `bytes.Buffer`, que solo se lee cuando `docker run` ha terminado (D2, D3, D4) |
-| `internal/devtools/policy/rules_test.go`, `policy_test.go` | Se añaden `froms` y `checkDockerGo`, copiadas, con su test (D5) |
+| `internal/devtools/policy/rules_test.go`, `dockerfile_test.go` | Se añaden `froms` y `checkDockerGo`, copiadas, con su test de tabla y el del repo en un fichero nuevo (D5) |
 | `Taskfile.yml`, `.golangci.yml`, `.github/dependabot.yml` | Bloques nuevos (D2, D6) |
 
 ## Goals / Non-Goals
@@ -65,16 +65,18 @@ El puerto se publica con `-p 127.0.0.1::18080` y `PORT=18080`, y el test lee el 
 
 ### D4. Qué comprueba el test
 
-Un `TestImageContract` con subtests en orden:
+Tres tests independientes, cada uno con su BD (`pgtest`) migrada por la imagen:
 
-1. **Usuario**: `docker image inspect` no da root ni 0.
-2. **`migrate`**: en el contenedor, sale con código 0.
-3. **`serve`**: con `SHUTDOWN_DELAY=200ms`, espera a `/healthz`. Después:
+1. **`TestImageRunsAsNonRoot`**: `docker image inspect` no da root ni 0.
+2. **`TestImageServesAndStops`**:
+   - Arranca `serve` con `SHUTDOWN_DELAY=200ms` y espera a `/healthz` por el puerto publicado ("Puerto asignado").
    - `/readyz` es 200.
    - `/` es 200 y contiene "Hola, Ada Seed".
    - La ruta de htmx que lleva la página es 200.
-4. **SIGTERM**: con `docker kill --signal SIGTERM`, `docker run` termina con código 0.
-5. **Segunda señal**: otro `serve` con `SHUTDOWN_DELAY=10s`. Con dos SIGTERM, termina en menos de 2 s y con código distinto de 0.
+   - Con `docker kill --signal SIGTERM`, `docker run` sale con código 0.
+3. **`TestImageSecondSignalExitsAtOnce`**: arranca `serve` con `SHUTDOWN_DELAY=10s`. Tras un SIGTERM, espera a que `/readyz` dé 503 y repite SIGTERM cada 200 ms. El contenedor tiene que salir en menos de 2 s y con código distinto de 0. Se repite porque `server.Run` deja de capturar las señales en una goroutine, y una segunda señal que llegue antes se perdería (revisión de código).
+
+Si `TEST_DATABASE_URL` apunta a otro Postgres, el contenedor no lo vería: el test falla y lo dice.
 
 Cada fallo nombra el requisito entre corchetes, como en `fde-platform`. Los contenedores se lanzan con `--rm` y un nombre propio, y el `Cleanup` ejecuta `docker rm -f`.
 
@@ -101,3 +103,19 @@ Una entrada `docker` en `/`, mensual, con un cooldown de 30 días y agrupada, co
 - **[Colima publica los puertos de otra forma que Docker en Linux]** → `-p 127.0.0.1::18080` funciona en los dos. Se comprueba en local y en la CI antes de cerrar.
 - **[Arquitectura: arm64 en el Mac, amd64 en la CI]** → Los digests son de índices multiplataforma.
 - **[La red del compose no existe si no se ha ejecutado `db:up`]** → El test falla pidiendo `task db:up`, como `pgtest`.
+
+## Revisión de código (28-11-2026)
+
+`/code-review high` sobre `main...feat/image-contract-docker` dio 8 hallazgos.
+
+**Corregido:**
+- **1. Con `TEST_DATABASE_URL` apuntando a otro Postgres, el error culpaba a `migrate`.** `pgtest` creaba la BD allí y el contenedor buscaba en `db:5432`. Ahora el test falla diciéndolo. En rojo primero, con un segundo Postgres en el 5433.
+- **2. La segunda señal podía perderse en una máquina cargada.** Si llegaba antes de que `server.Run` dejara de capturar, el test fallaba sin que el código estuviera mal. Ahora espera a `/readyz` 503 y repite la señal (D4). Se ha vuelto a comprobar que, sin el `stop()`, el test falla.
+- **3. El `Cleanup` podía colgar el test hasta el timeout de `go test`** si el `docker rm -f` llegaba antes de que existiera el contenedor. Ahora repite el `rm` y, si hace falta, mata el `docker run`.
+- **5. La spec exigía imágenes por digest sin nada que lo comprobara.** Se quita esa parte del requisito: lo vigilan Dependabot y la revisión (D5).
+- **6. El comentario de `.dockerignore` prometía de más**: lo que hay dentro de `platform/` y `apps/` entra aunque no esté versionado. Se corrige el comentario; la imagen final solo lleva el binario.
+- **8. D4 y la tabla de origen no describían el código.** Actualizados.
+
+**En espera, sin un fallo ocurrido (proporcionalidad):**
+- **4. `checkDockerGo` no reconoce todas las formas de escribir la imagen de Go** (`docker.io/library/golang@…`, mirrors, `FROM ${ARG}`). Hay un único `Dockerfile` y lo escribimos nosotros con la forma que sí comprueba.
+- **7. Dos `task check` a la vez en la misma máquina comparten la etiqueta `app-seed:contract`.** Solo pasaría con dos worktrees empujando a la vez.

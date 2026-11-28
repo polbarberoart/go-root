@@ -78,17 +78,34 @@ func TestImageSecondSignalExitsAtOnce(t *testing.T) {
 	c := startServe(t, "10s")
 
 	c.signal(t)
-	// Lo justo para que server.Run vea la primera y deje de capturar.
-	time.Sleep(200 * time.Millisecond)
-	c.signal(t)
-
-	select {
-	case <-c.exited:
-		if c.code == 0 {
-			t.Errorf("[%s] salida por la segunda señal con código 0, quiero distinto de 0", req)
+	// /readyz a 503: la app ya está en el apagado.
+	for deadline := time.Now().Add(5 * time.Second); ; time.Sleep(50 * time.Millisecond) {
+		if code, _, err := c.tryGet(t, "/readyz"); err == nil && code == http.StatusServiceUnavailable {
+			break
 		}
-	case <-time.After(2 * time.Second):
-		t.Errorf("[%s] la segunda señal no terminó el contenedor en 2 s", req)
+		if time.Now().After(deadline) {
+			t.Fatalf("[%s] /readyz no pasó a 503 tras SIGTERM", req)
+		}
+	}
+
+	// server.Run deja de capturar en una goroutine al empezar el apagado: si
+	// la segunda señal llegara antes, se perdería. Se repite hasta que el
+	// contenedor sale, para que el test no dependa de ese instante.
+	tick := time.NewTicker(200 * time.Millisecond)
+	defer tick.Stop()
+	timeout := time.After(2 * time.Second) // muy por debajo de SHUTDOWN_DELAY=10s
+	for {
+		c.signal(t)
+		select {
+		case <-c.exited:
+			if c.code == 0 {
+				t.Errorf("[%s] salida por la segunda señal con código 0, quiero distinto de 0", req)
+			}
+			return
+		case <-timeout:
+			t.Fatalf("[%s] la segunda señal no terminó el contenedor en 2 s", req)
+		case <-tick.C:
+		}
 	}
 }
 
@@ -126,6 +143,9 @@ func composeNetwork(t *testing.T) string {
 // devuelve el entorno para serve.
 func migratedEnv(t *testing.T, network string) map[string]string {
 	t.Helper()
+	if os.Getenv("TEST_DATABASE_URL") != "" {
+		t.Fatal("el test de contrato usa el Postgres del compose (db:5432 en su red): ejecútalo sin TEST_DATABASE_URL")
+	}
 	u, err := url.Parse(pgtest.New(t))
 	if err != nil {
 		t.Fatal(err)
@@ -205,9 +225,24 @@ func run(t *testing.T, network string, env map[string]string, args ...string) *c
 		close(c.exited)
 	}()
 	t.Cleanup(func() {
-		// t.Context() ya está cancelado en el Cleanup.
-		_ = exec.Command("docker", "rm", "-f", c.name).Run() //nolint:gosec,noctx // G204: name lo genera el test; sin contexto: el del test ya está cancelado
-		<-c.exited
+		// t.Context() ya está cancelado en el Cleanup. Se repite el rm por si
+		// docker aún no había creado el contenedor; si no sale, se mata el
+		// docker run para no colgar el test.
+		for range 10 {
+			_ = exec.Command("docker", "rm", "-f", c.name).Run() //nolint:gosec,noctx // G204: name lo genera el test; sin contexto: el del test ya está cancelado
+			select {
+			case <-c.exited:
+			case <-time.After(time.Second):
+				continue
+			}
+			break
+		}
+		select {
+		case <-c.exited:
+		default:
+			_ = cmd.Process.Kill()
+			<-c.exited
+		}
 		if t.Failed() {
 			t.Logf("salida de %s %v:\n%s", c.name, args, c.out)
 		}
