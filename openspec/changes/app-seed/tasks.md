@@ -11,7 +11,7 @@
 
 ## 3. App: migraciones y consultas
 
-- [ ] 3.1 Copiar `db/migrations` (con "Ada Seed" y el comentario de D2), `db/queries` y `sqlc.yaml` en `apps/app-seed/`, y generar `internal/queries` con sqlc. Verificar: `TestMigrationsCreateSyntheticUser` y `TestUsersNameLength` en verde con `task test:integration` (escenarios "BD recién migrada" y "Nombre fuera de rango").
+- [x] 3.1 Copiar `db/migrations` (con "Ada Seed" y el comentario de D2), `db/queries` y `sqlc.yaml` en `apps/app-seed/`, y generar `internal/queries` con sqlc. Verificar: `TestMigrationsCreateSyntheticUser` y `TestUsersNameLength` en verde con `task test:integration` (escenarios "BD recién migrada" y "Nombre fuera de rango").
 
 ## 4. App: estáticos
 
