@@ -34,6 +34,6 @@ rules:
     - Incluye una sección Seguridad, revisada contra docs/base/seguridad.md, cuando la proposal indique rutas, autorización, datos al navegador, esquema, dependencias nuevas o infraestructura.
   tasks:
     - Tareas pequeñas y verificables por una herramienta.
-    - "En cada fase, este orden: migración → queries → test que falla → código → task check."
+    - 'Dentro de cada fase, el orden de AGENTS.md ("Ciclo de una change", paso 2): con esquema, migración → queries → task gen; después, por tarea, test que falla → código → test del paquete.'
     - Cada regla de autorización lleva un test del caso permitido y otro del denegado, comprobado por mutación (se quita la regla y el test debe fallar).
     - 'El último grupo se llama siempre "Cierre" y lleva, en este orden: comprobar con git grep que cada escenario añadido o modificado del delta tiene su comentario // Escenario: en un test (o anotar "sin test" y el motivo); revisión de código del diff completo contra main (AGENTS.md, "Proceso": /code-review en Claude Code, la skill revisar-codigo en pi y Antigravity), corrigiendo lo real con el test en rojo primero o anotando la decisión; y task ci en verde con la PR y su CI en verde.'

@@ -21,17 +21,11 @@ Léelo cuando añadas, subas o fijes una herramienta, una dependencia o una imag
 
 ## Criterio para elegir versión
 
-Conservador: un conjunto compatible y estable, no lo último de cada cosa. El criterio está en `decisiones.md`, sección 2, fila "Versiones":
-- la última estable con al menos un mes publicada, verificada en su fuente oficial y con la fecha anotada;
-- **excepción**: los parches de Go, las versiones menores de PostgreSQL y los digests de distroless no esperan, porque solo traen correcciones.
+El criterio está en `decisiones.md`, sección 2, fila "Versiones", y no se repite aquí. Lo que añade este documento:
 
-Además:
-
-- **Go**: la última minor si lleva al menos 3 meses publicada (si no, la penúltima), con su último parche. Go da soporte a cada minor hasta que salen dos más nuevas (go.dev/doc/devel/release), y sale una en febrero y otra en agosto.
 - **En las 0.x**, la versión exacta.
 - **Antes del mes, solo** si la versión nueva corrige una vulnerabilidad o trae algo que necesitamos. Se anota el motivo.
 - **Compatibilidad comprobada, no supuesta**: ninguna dependencia ni herramienta exige un Go mayor que el fijado (directiva `go` de su `go.mod`).
-- **PostgreSQL**: la mayor que ofrecen como servicio gestionado los principales proveedores, no necesariamente la última. En el compose, la última minor de esa mayor.
 
 ## Cuándo se suben
 
@@ -61,12 +55,12 @@ Se hace la **primera semana de cada mes**. Lo que cubre Dependabot llega como PR
 - **Vulnerabilidades de las herramientas**, que `task vuln` no ve porque solo analiza el código del repo. Desde la raíz del repo:
 
   ```sh
-  for t in task gitleaks sqlc govulncheck; do go -C tools tool govulncheck -mode=binary "$(go -C tools tool -n $t)"; done
+  for t in task gitleaks sqlc govulncheck; do go -C tools tool govulncheck -mode=binary "$(go -C tools tool -n $t)" || echo "REVISAR: $t"; done
   go -C tools tool govulncheck -mode=binary "$(go tool -n templ)"
   go -C tools tool govulncheck -mode=binary "$(go -C tools/golangci-lint tool -n golangci-lint)"
   ```
 
-  Lo que tenga corrección en una release se sube en su propio commit. Lo que no la tenga se anota aquí, con la fecha, hasta la revisión siguiente.
+  Se lee la salida entera: el código de salida del bucle es solo el de su última vuelta. govulncheck sale con 3 cuando encuentra algo. Lo que tenga corrección en una release se sube en su propio commit. Lo que no la tenga se anota aquí, con la fecha, hasta la revisión siguiente.
 
   **Pendiente desde el 28-11-2026** (primera ejecución en go-root, durante `base-norms`). templ, govulncheck y golangci-lint salen limpios. Las demás, todas dependencias indirectas de `tools/go.mod`; solo corren en el portátil y en la CI, nunca en la imagen:
 

@@ -91,12 +91,7 @@ El modelo de amenaza y cómo se cumple están en `docs/base/seguridad.md`. Lo fi
 - **Ciclo de una change:**
   1. `/opsx:explore` (sin código, hasta cerrar las preguntas) → `/opsx:propose` → `openspec validate` → **aprueba Pol**. El primer commit de la rama son solo los artefactos aprobados.
   2. `/opsx:apply`, tarea a tarea: test que falla → código → test del paquete → `[x]` en `tasks.md` → commit. Con esquema, antes: migración → queries → `task gen`.
-  3. **Mutación a mano en lo crítico** (autorización, fugas de datos, contrato de la imagen e invariantes de datos):
-     - romper la línea que cumple la regla;
-     - comprobar que el mutante compila y que algún test falla;
-     - restaurar, y anotar en el commit qué se rompió y qué test lo detectó.
-
-     Detalle en `docs/base/verificacion.md`.
+  3. **Mutación a mano en lo crítico** (autorización, fugas de datos, contrato de la imagen e invariantes de datos): romper la línea que cumple la regla, comprobar que el mutante compila y que algún test falla, restaurar, y anotar en el commit qué se rompió y qué test lo detectó. Más en `docs/base/verificacion.md`.
   4. **Cierre**: cada escenario tocado tiene su `// Escenario: <capacidad> › <requisito> › <escenario>`, revisión de código (abajo) y `task ci`. Después, `/opsx:archive`, en su propia rama `docs/` una vez fusionada la PR.
   5. **PR** → revisión de Pol (**toda migración se revisa a mano**) → la fusiona Pol.
 
@@ -107,7 +102,7 @@ El modelo de amenaza y cómo se cumple están en `docs/base/seguridad.md`. Lo fi
   - Se enseña a Pol, y se corrige con el test en rojo primero o se anota en `tasks.md` con su decisión.
   - **En Claude Code, `/code-review`; en pi y Antigravity, la skill `revisar-codigo`** (`.agents/skills/`).
 - **Tamaño**: una change es una fase con valor propio. Se parte antes de que Pol la apruebe si pasa de 10 deltas de spec, de unas 400 líneas de código de producción o de un paquete nuevo en `platform/`. Son señales: si se superan, se justifica en la proposal.
-- **Tests existentes modificados, a la vista**: la descripción de la PR lista los `*_test.go` que ya existían y han cambiado, cada uno con su motivo. Si no hay ninguno, se dice.
+- **Tests existentes modificados, a la vista**: la descripción de la PR lista los `*_test.go` que ya existían y han cambiado, cada uno con su motivo; si no hay ninguno, se dice. El comando y el porqué, en `docs/base/verificacion.md`.
 - **El estado vive en `tasks.md` y en git**, nunca en la conversación.
   - **Al empezar una sesión**: `openspec list`, `git status`, el `tasks.md` de la change en curso y `task setup` si falta el hook.
   - **Al terminar**: `tasks.md` al día y todo commiteado.
@@ -129,7 +124,7 @@ El modelo de amenaza y cómo se cumple están en `docs/base/seguridad.md`. Lo fi
 - **Git**: se empuja siempre de forma explícita a una rama (`git push -u origin <rama>`). Nunca a `main`, y nunca se fusionan PRs: las fusiona Pol. GitHub protege `main` (PR obligatoria y CI en verde).
 - **Ajustes de GitHub**: nada se cambia sin el permiso explícito de Pol.
 - **Antes de una acción con efectos fuera del repo**, se explica qué se va a hacer y qué se espera.
-- **Sin subagentes** salvo que Pol los pida, excepto la revisión de código antes de la PR.
+- **Sin subagentes** salvo que Pol los pida. Excepción: `/code-review` en Claude Code, que puede lanzarlos para la revisión antes de la PR.
 
 ## Fuentes
 

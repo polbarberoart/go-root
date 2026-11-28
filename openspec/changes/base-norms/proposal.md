@@ -5,7 +5,7 @@
 Las normas de go-root siguen en `fde-platform`: el `CLAUDE.md` (112 líneas), las cuatro reglas de `.claude/rules/` (~190) y `docs/soluciones.md` (241). Aquí el `AGENTS.md` solo tiene el gate y la proporcionalidad. Así, un agente que empiece una sesión en go-root no sabe cómo se trabaja: el ciclo de una change, la ficha por fase o la seguridad. Tampoco sabe nada de BD ni de versiones. Además:
 
 - La revisión de código, que es paso fijo antes de cada PR desde el 28-11-2026, no está escrita en ningún sitio que lea el agente.
-- Hay 11 comentarios que citan documentos que aquí no existen (hallazgo 8).
+- Hay 12 comentarios que citan documentos que aquí no existen (hallazgo 8).
 
 Es la pieza 5a del rescate (`docs/proyecto/decisiones.md`, sección 4), con lo acordado con Pol el 28-11-2026. La pieza 5 se parte en dos: 5a, las normas; y 5b, las plantillas de `docs/proyecto/`. `go-modern` no se trae.
 
@@ -73,6 +73,6 @@ Sin deltas de spec (`skip_specs: true`): la change es documentación, configurac
   - `AGENTS.md`, con el índice y las normas;
   - `openspec/config.yaml`;
   - `docs/proyecto/decisiones.md`;
-  - los comentarios de `platform/{applog,db,migrate,server}`, `.golangci.yml` e `internal/devtools/policy/vendored_test.go`.
+  - los comentarios de `platform/{applog,db,migrate,server}` y `.golangci.yml`.
 - **Sin código de producción, dependencias ni rutas nuevas.** No toca autorización, datos que llegan al navegador, esquema de BD ni infraestructura.
 - **Cuidado con `.gitleaksignore`**: cita `platform/db/db_test.go` por línea (118). El comentario que se corrige en ese fichero (línea 85) mantiene el número de líneas, o se actualiza la entrada.

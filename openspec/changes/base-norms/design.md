@@ -117,12 +117,14 @@ Cada documento empieza con una línea que dice cuándo leerlo, la misma que va e
   - en Claude Code, `/code-review`;
   - en pi y Antigravity, la skill `revisar-codigo`, que no traen una revisión propia (consultado el 28-11-2026, `decisiones.md`, fila "Revisión de código").
 - **La skill**, de unas 40 líneas, con el frontmatter `name` y `description`:
-  1. Obtener el diff con `git diff main...HEAD` y la lista de ficheros.
+  1. Obtener el diff y la lista de ficheros con `git fetch origin main` y `git diff origin/main...HEAD`: el `main` local no se actualiza, porque las PR se fusionan en GitHub.
   2. Leer cada fichero cambiado entero, no solo el diff.
-  3. Para cada cambio, hacerse tres preguntas:
-     - ¿Hay un error de lógica o un caso sin tratar?
-     - ¿Viola alguna norma de `docs/base/seguridad.md`?
-     - ¿Fallaría un test si se quita la línea que cumple esta regla? Y su contraria: ¿qué código se puede borrar sin que falle ningún escenario?
+  3. Para cada cambio, hacerse cinco preguntas:
+     - **Lógica**: ¿hay un error o un caso sin tratar?
+     - **Seguridad**: ¿viola alguna norma de `docs/base/seguridad.md`?
+     - **Tests**: ¿fallaría un test si se quita la línea que cumple esta regla?
+     - **Lo que sobra**: ¿qué código se puede borrar sin que falle ningún escenario?
+     - **Normas**: ¿contradice `AGENTS.md`, `docs/base/` o `decisiones.md`, o cita algo que no existe?
   4. Comprobar cada hallazgo antes de darlo por bueno, reproduciéndolo o leyendo el código.
   5. Entregar los hallazgos ordenados por gravedad, cada uno con fichero, línea y un escenario de fallo concreto.
 
