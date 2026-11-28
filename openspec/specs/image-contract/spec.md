@@ -219,7 +219,7 @@ Si la configuración nombra el rol de la app, `migrate` MUST, tras aplicar las m
 - **THEN** aplica las migraciones y no concede permisos a nadie
 
 #### Scenario: Rol con DDL indirecto
-- **WHEN** el rol de la app pertenece al rol de migrate o al propietario de una tabla de la app, tiene `CREATE` en el esquema `public` o tiene `CREATE` en la BD
+- **WHEN** el rol de la app pertenece al rol de migrate o al propietario de una tabla de la app, o él o cualquier rol del que es miembro (aunque no herede sus permisos) es superusuario, tiene `CREATEDB` o `CREATEROLE`, es un rol interno de Postgres (`pg_*`) o tiene `CREATE` en el esquema `public` o en la BD
 - **THEN** `migrate` sale con código distinto de cero sin conceder nada, y el error nombra la variable de configuración, nunca el rol
 
 ### Requirement: Imagen sin root
