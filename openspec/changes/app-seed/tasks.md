@@ -29,7 +29,7 @@
 
 ## 7. Datos de la app
 
-- [ ] 7.1 Escribir `apps/app-seed/AGENTS.md` y `apps/app-seed/CLAUDE.md` con `@AGENTS.md` (D4). Verificar: las rutas y los comandos que nombra el `AGENTS.md` coinciden con los del código y del `Taskfile.yml`, y no aparecen ni GCP ni IAP.
+- [x] 7.1 Escribir `apps/app-seed/AGENTS.md` y `apps/app-seed/CLAUDE.md` con `@AGENTS.md` (D4). Verificar: las rutas y los comandos que nombra el `AGENTS.md` coinciden con los del código y del `Taskfile.yml`, y no aparecen ni GCP ni IAP.
 
 ## 8. Cierre
 
