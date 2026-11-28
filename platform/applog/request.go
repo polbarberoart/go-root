@@ -25,14 +25,6 @@ type requestInfo struct {
 	route atomic.Pointer[string]
 }
 
-// RequestID devuelve el id de la petición en curso, o "" fuera de una.
-func RequestID(ctx context.Context) string {
-	if ri, ok := ctx.Value(ctxKey{}).(*requestInfo); ok {
-		return ri.id
-	}
-	return ""
-}
-
 // SetUser fija el usuario de la línea de log de la petición. Recibe el id
 // seudonimizado, nunca el email ni el nombre. Lo llamará la auth OIDC, que
 // está en el alcance de la base (docs/base/decisiones.md, sección 2).
@@ -48,7 +40,7 @@ func SetUser(ctx context.Context, pseudonymousID string) {
 // logs"). Hace falta cuando un middleware de la app copia la petición
 // (r.WithContext) antes de su ServeMux, porque entonces el patrón que
 // rellena el mux no vuelve al middleware de log. Lo llamará el registrador
-// de rutas (paso 5 de la hoja de ruta) en cada handler, no el código de
+// de rutas (pendiente de construir: docs/base/seguridad.md) en cada handler, no el código de
 // cada app.
 // Un patrón vacío se ignora: no borra la ruta que ya hubiera.
 func SetRoute(ctx context.Context, pattern string) {
@@ -189,11 +181,17 @@ func (rw *recorder) Unwrap() http.ResponseWriter { return rw.ResponseWriter }
 // debajo no lo admite, no hace nada, como net/http. Hijack y ReadFrom no se
 // exponen hasta que una app los necesite: http.ResponseController llega a
 // ellos por Unwrap.
-func (rw *recorder) Flush() {
+func (rw *recorder) Flush() { _ = rw.FlushError() }
+
+// FlushError es lo que llama http.ResponseController.Flush antes que Flush:
+// sin él, el error del writer de debajo (ErrNotSupported, una conexión
+// cerrada) se perdería y el handler recibiría nil (auditoría externa del
+// 28-11-2026, hallazgo 6).
+func (rw *recorder) FlushError() error {
 	if rw.status == 0 {
 		rw.status = http.StatusOK
 	}
-	_ = http.NewResponseController(rw.ResponseWriter).Flush()
+	return http.NewResponseController(rw.ResponseWriter).Flush()
 }
 
 func (rw *recorder) statusOr200() int {

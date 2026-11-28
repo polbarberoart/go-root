@@ -15,10 +15,6 @@ import (
 // -ldflags "-X github.com/polbarberoart/go-root/platform/applog.version=<commit>".
 var version = "dev"
 
-// Version devuelve la versión del binario: el commit en una imagen de la CI,
-// "dev" en local.
-func Version() string { return version }
-
 // Levels son los valores admitidos de LOG_LEVEL.
 var Levels = []string{"debug", "info", "warn", "error"}
 

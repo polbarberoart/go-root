@@ -2,6 +2,8 @@ package applog_test
 
 import (
 	"bytes"
+	"errors"
+	"io"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
@@ -153,5 +155,26 @@ func TestPanicIsLogged(t *testing.T) {
 	}
 	if !sawPanic || !sawRequest {
 		t.Errorf("quiero una línea panic (ERROR, con la ruta) y la de request con 500: %v", got)
+	}
+}
+
+// noFlushWriter es un ResponseWriter que no admite Flush.
+type noFlushWriter struct{ h http.Header }
+
+func (w *noFlushWriter) Header() http.Header         { return w.h }
+func (w *noFlushWriter) Write(b []byte) (int, error) { return len(b), nil }
+func (w *noFlushWriter) WriteHeader(int)             {}
+
+// El error de Flush llega al handler a través del middleware: si el writer
+// de debajo no lo admite, http.ResponseController devuelve ErrNotSupported
+// (auditoría externa del 28-11-2026, hallazgo 6).
+func TestResponseControllerFlushError(t *testing.T) {
+	var got error
+	h := applog.Middleware(slog.New(slog.NewJSONHandler(io.Discard, nil)), http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		got = http.NewResponseController(w).Flush()
+	}))
+	h.ServeHTTP(&noFlushWriter{h: http.Header{}}, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/", nil))
+	if !errors.Is(got, http.ErrNotSupported) {
+		t.Errorf("Flush sin soporte = %v; quiero http.ErrNotSupported", got)
 	}
 }

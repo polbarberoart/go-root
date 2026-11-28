@@ -37,7 +37,7 @@ func TestFixedFields(t *testing.T) {
 		t.Fatalf("líneas = %d, quiero 1 (debug filtrado)", len(got))
 	}
 	l := got[0]
-	want := map[string]any{"msg": "arrancado", "level": "INFO", "app": "demo", "version": applog.Version(), "env": "dev"}
+	want := map[string]any{"msg": "arrancado", "level": "INFO", "app": "demo", "version": "dev", "env": "dev"}
 	for k, v := range want {
 		if l[k] != v {
 			t.Errorf("%s = %v, quiero %v", k, l[k], v)
@@ -45,14 +45,6 @@ func TestFixedFields(t *testing.T) {
 	}
 	if _, ok := l["time"]; !ok {
 		t.Error("falta time")
-	}
-}
-
-func TestVersionDefault(t *testing.T) {
-	// Escenario: image-contract › Logs JSON con campos fijos › Arranque
-	// Sin -ldflags, la versión es "dev".
-	if applog.Version() != "dev" {
-		t.Errorf("Version() = %q, quiero dev", applog.Version())
 	}
 }
 
