@@ -77,8 +77,8 @@ func Up(ctx context.Context, databaseURL config.Secret, migrations fs.FS, logger
 // grantAppRole deja al rol de la app (el de serve) leer y escribir filas en
 // todas las tablas del esquema public, usar sus secuencias y solo leer la
 // tabla de versiones de goose. No le concede DDL: que no pueda crear ni
-// borrar tablas depende de que el rol no sea propietario ni tenga CREATE en
-// el esquema, y eso lo comprueba cada guía de despliegue.
+// borrar tablas depende de que el rol no lo tenga por otro camino, y eso lo
+// comprueba checkAppRole hasta donde puede (docs/base/bd.md, "Roles de BD").
 //
 // Se repite en cada migrate: GRANT ... ON ALL TABLES solo cubre las tablas
 // que existen, así que las nuevas quedan cubiertas sin ALTER DEFAULT
@@ -95,18 +95,38 @@ func grantAppRole(ctx context.Context, sqlDB *sql.DB, appRole string) (err error
 		}
 	}()
 
+	// goose suelta su cerrojo de sesión al terminar Up, y no lo toma si no
+	// hay migraciones pendientes: dos migrate a la vez llegarían aquí juntos
+	// y sus GRANT chocarían ("tuple concurrently updated", SQLSTATE XX000).
+	// El mismo id que goose: tampoco coinciden con otro migrate que esté
+	// migrando. Se suelta solo al terminar la transacción (auditoría externa
+	// del 28-11-2026, hallazgo 3).
+	if _, err := tx.ExecContext(ctx, "SELECT pg_advisory_xact_lock($1)", lock.DefaultLockID); err != nil {
+		return fmt.Errorf("permisos de DATABASE_APP_ROLE: cerrojo: %w", err)
+	}
+
 	if err := checkAppRole(ctx, tx, appRole); err != nil {
 		return err
 	}
 
 	// GRANT y REVOKE no admiten parámetros: el rol va citado como
-	// identificador y la tabla de versiones es la de goose por defecto.
+	// identificador y la tabla de versiones es la de goose por defecto, en
+	// public como los GRANT (sin cualificar, dependería del search_path).
+	// Su id es una columna identity: el GRANT de secuencias le daría USAGE
+	// sobre su secuencia, y con nextval podría alterarla (auditoría externa
+	// del 28-11-2026, hallazgo 13). pg_get_serial_sequence devuelve el
+	// nombre ya citado y cualificado.
 	role := pgx.Identifier{appRole}.Sanitize()
-	versions := pgx.Identifier{goose.DefaultTablename}.Sanitize()
+	versions := pgx.Identifier{"public", goose.DefaultTablename}.Sanitize()
+	var versionsSeq string
+	if err := tx.QueryRowContext(ctx, "SELECT pg_get_serial_sequence($1, 'id')", versions).Scan(&versionsSeq); err != nil {
+		return fmt.Errorf("permisos de DATABASE_APP_ROLE: secuencia de la tabla de versiones: %w", err)
+	}
 	for _, stmt := range []string{
 		"GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO " + role,
 		"GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO " + role,
 		"REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON " + versions + " FROM " + role,
+		"REVOKE USAGE, UPDATE ON SEQUENCE " + versionsSeq + " FROM " + role,
 	} {
 		if _, err := tx.ExecContext(ctx, stmt); err != nil {
 			// El texto del error de Postgres puede nombrar el rol: solo se
@@ -125,24 +145,45 @@ func grantAppRole(ctx context.Context, sqlDB *sql.DB, appRole string) (err error
 }
 
 // checkAppRole rechaza un rol que no existe o que ya tiene DDL o más, también
-// de forma indirecta: el usuario de migrate o un miembro suyo (el REVOKE le
-// quitaría la escritura en la tabla de versiones), un superusuario, un rol
-// interno de Postgres (pg_*), el propietario de alguna tabla de public o un
-// miembro suyo, y un rol con CREATE en el esquema public o en la BD. Miembro
-// con MEMBER y no USAGE: aunque no herede los permisos, puede hacer SET ROLE.
+// de forma indirecta. El rol de la app no puede ser:
+//
+//   - el usuario de migrate ni un miembro suyo (el REVOKE le quitaría la
+//     escritura en la tabla de versiones);
+//   - el propietario de alguna tabla de public ni un miembro suyo;
+//   - ni él ni ningún rol del que sea miembro: superusuario, con CREATEDB o
+//     CREATEROLE, un rol interno de Postgres (pg_*, como pg_write_all_data o
+//     pg_database_owner) o con CREATE en el esquema public o en la BD.
+//
+// Miembro con MEMBER, directo o indirecto: aunque no herede los permisos ni
+// los atributos (SUPERUSER, CREATEDB y CREATEROLE nunca se heredan), puede
+// hacer SET ROLE. Por eso los atributos y has_*_privilege se miran en cada
+// rol del que es miembro, no solo en él (auditoría externa del 28-11-2026,
+// hallazgo 2; "Role Membership" de la documentación de PostgreSQL 18,
+// consultada el 28-11-2026). Se rechaza también lo que solo da MEMBER sin
+// SET ni herencia: es más simple y el rol de serve no lo necesita.
+//
 // "public" no está en pg_roles, así que también se rechaza: citado, un GRANT
 // lo trataría como PUBLIC. Los errores nombran la variable, nunca el rol.
 func checkAppRole(ctx context.Context, tx *sql.Tx, appRole string) error {
-	var isCurrent, isSuper, memberOfCurrent, isInternal, ownsTables, createInPublic, createInDB bool
+	var isCurrent, isSuper, memberOfCurrent, ownsTables bool
+	var memberOfSuper, internal, createDB, createRole, createInPublic, createInDB bool
+	// pg_has_role(r, r, 'MEMBER') es cierto: m incluye al propio r.
 	err := tx.QueryRowContext(ctx, `
 		SELECT r.rolname = current_user,
 		       r.rolsuper,
 		       pg_has_role(r.oid, current_user, 'MEMBER'),
-		       r.rolname LIKE 'pg\_%',
 		       EXISTS (SELECT 1 FROM pg_tables t WHERE t.schemaname = 'public' AND pg_has_role(r.oid, t.tableowner, 'MEMBER')),
-		       has_schema_privilege(r.oid, 'public', 'CREATE'),
-		       has_database_privilege(r.oid, current_database(), 'CREATE')
-		FROM pg_roles r WHERE r.rolname = $1`, appRole).Scan(&isCurrent, &isSuper, &memberOfCurrent, &isInternal, &ownsTables, &createInPublic, &createInDB)
+		       bool_or(m.rolsuper),
+		       bool_or(m.rolname LIKE 'pg\_%'),
+		       bool_or(m.rolcreatedb),
+		       bool_or(m.rolcreaterole),
+		       bool_or(has_schema_privilege(m.oid, 'public', 'CREATE')),
+		       bool_or(has_database_privilege(m.oid, current_database(), 'CREATE'))
+		FROM pg_roles r
+		JOIN pg_roles m ON pg_has_role(r.oid, m.oid, 'MEMBER')
+		WHERE r.rolname = $1
+		GROUP BY r.oid, r.rolname, r.rolsuper`, appRole).Scan(&isCurrent, &isSuper, &memberOfCurrent, &ownsTables,
+		&memberOfSuper, &internal, &createDB, &createRole, &createInPublic, &createInDB)
 	switch {
 	case errors.Is(err, sql.ErrNoRows):
 		return errors.New("DATABASE_APP_ROLE: el rol no existe en la BD")
@@ -156,10 +197,14 @@ func checkAppRole(ctx context.Context, tx *sql.Tx, appRole string) error {
 		return errors.New("DATABASE_APP_ROLE: no puede ser superusuario")
 	case memberOfCurrent:
 		return errors.New("DATABASE_APP_ROLE: no puede ser miembro del usuario de migrate")
-	case isInternal:
-		return errors.New("DATABASE_APP_ROLE: no puede ser un rol interno de Postgres")
 	case ownsTables:
 		return errors.New("DATABASE_APP_ROLE: no puede ser propietario de tablas de la app ni miembro de su propietario")
+	case memberOfSuper:
+		return errors.New("DATABASE_APP_ROLE: no puede ser miembro de un superusuario")
+	case internal:
+		return errors.New("DATABASE_APP_ROLE: no puede ser un rol interno de Postgres ni miembro de uno")
+	case createDB, createRole:
+		return errors.New("DATABASE_APP_ROLE: no puede tener CREATEDB ni CREATEROLE, ni ser miembro de un rol que los tenga (en Google Cloud SQL y Azure, crea el rol con CREATE ROLE y sin cloudsqlsuperuser ni azure_pg_admin)")
 	case createInPublic:
 		return errors.New("DATABASE_APP_ROLE: no puede crear objetos en el esquema public (en PostgreSQL 14 o anterior, revoca CREATE en public a PUBLIC)")
 	case createInDB:

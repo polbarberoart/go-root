@@ -10,12 +10,14 @@ import (
 	"log/slog"
 	"net/url"
 	"strings"
+	"sync"
 	"testing"
 	"testing/fstest"
 
 	"github.com/jackc/pgx/v5"
 
 	"github.com/polbarberoart/go-root/platform/config"
+	"github.com/polbarberoart/go-root/platform/db"
 	"github.com/polbarberoart/go-root/platform/migrate"
 	"github.com/polbarberoart/go-root/platform/pgtest"
 )
@@ -176,9 +178,53 @@ func TestAppRoleVersionTableReadOnly(t *testing.T) {
 		"UPDATE goose_db_version SET is_applied = false",
 		"DELETE FROM goose_db_version",
 		"TRUNCATE goose_db_version",
+		// La secuencia de su id tampoco: el GRANT de secuencias de public le
+		// daba USAGE (auditoría externa del 28-11-2026, hallazgo 13).
+		"SELECT nextval(pg_get_serial_sequence('public.goose_db_version', 'id'))",
 	} {
 		_, err := conn.Exec(ctx, stmt)
 		wantDenied(t, stmt, err)
+	}
+
+	// Lo que hace serve al arrancar, con su rol: leer la tabla de versiones
+	// le basta para comprobar el esquema (hallazgo 9 de la misma auditoría).
+	u, err := url.Parse(dbURL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	u.User = url.UserPassword(role, pw)
+	pool, err := db.Open(ctx, config.NewSecret(u.String()))
+	if err != nil {
+		t.Fatalf("abrir el pool con el rol de la app: %v", err)
+	}
+	defer pool.Close()
+	logger := slog.New(slog.NewJSONHandler(&bytes.Buffer{}, nil))
+	if err := db.CheckSchema(ctx, pool, itemsMigrations(), logger); err != nil {
+		t.Errorf("CheckSchema con el rol de la app: %v", err)
+	}
+}
+
+// Varios migrate a la vez sobre una BD al día: goose suelta su cerrojo
+// antes de los GRANT, y dos GRANT simultáneos sobre las mismas tablas
+// pueden chocar con "tuple concurrently updated" (auditoría externa del
+// 28-11-2026, hallazgo 3).
+// Escenario: image-contract › Permisos del rol de la app tras migrate › Concesión concurrente
+func TestAppRoleConcurrentGrants(t *testing.T) {
+	role, _ := newAppRole(t)
+	dbURL := pgtest.New(t)
+	if err := upWithRole(t, dbURL, itemsMigrations(), role); err != nil {
+		t.Fatalf("migrate inicial: %v", err)
+	}
+	errs := make([]error, 8)
+	var wg sync.WaitGroup
+	for i := range errs {
+		wg.Go(func() { errs[i] = upWithRole(t, dbURL, itemsMigrations(), role) })
+	}
+	wg.Wait()
+	for i, err := range errs {
+		if err != nil {
+			t.Errorf("migrate concurrente %d: %v", i, err)
+		}
 	}
 }
 
@@ -309,6 +355,17 @@ func TestAppRoleWithIndirectDDLRejected(t *testing.T) {
 	memberOfOwner, _ := newAppRole(t)
 	createInPublic, _ := newAppRole(t)
 	createInDB, _ := newAppRole(t)
+	// Auditoría externa del 28-11-2026, hallazgo 2: atributos y permisos que
+	// no se heredan pero se alcanzan con SET ROLE.
+	superGroup, _ := newAppRole(t)
+	memberOfSuper, _ := newAppRole(t)
+	createGroup, _ := newAppRole(t)
+	noInheritMember, _ := newAppRole(t)
+	memberOfWriteAll, _ := newAppRole(t)
+	createDB, _ := newAppRole(t)
+	createRole, _ := newAppRole(t)
+	createRoleGroup, _ := newAppRole(t)
+	memberOfCreateRole, _ := newAppRole(t)
 	dbURL := pgtest.New(t)
 
 	u, err := url.Parse(dbURL)
@@ -327,12 +384,27 @@ func TestAppRoleWithIndirectDDLRejected(t *testing.T) {
 	adminExec(t, dbURL, "GRANT "+id(ownerRole)+" TO "+id(memberOfOwner))
 	adminExec(t, dbURL, "GRANT CREATE ON SCHEMA public TO "+id(createInPublic))
 	adminExec(t, dbURL, "GRANT CREATE ON DATABASE "+id(dbName)+" TO "+id(createInDB))
+	adminExec(t, dbURL, "ALTER ROLE "+id(superGroup)+" SUPERUSER")
+	adminExec(t, dbURL, "GRANT "+id(superGroup)+" TO "+id(memberOfSuper))
+	adminExec(t, dbURL, "GRANT CREATE ON SCHEMA public TO "+id(createGroup))
+	adminExec(t, dbURL, "GRANT "+id(createGroup)+" TO "+id(noInheritMember)+" WITH INHERIT FALSE")
+	adminExec(t, dbURL, "GRANT pg_write_all_data TO "+id(memberOfWriteAll))
+	adminExec(t, dbURL, "ALTER ROLE "+id(createDB)+" CREATEDB")
+	adminExec(t, dbURL, "ALTER ROLE "+id(createRole)+" CREATEROLE")
+	adminExec(t, dbURL, "ALTER ROLE "+id(createRoleGroup)+" CREATEROLE")
+	adminExec(t, dbURL, "GRANT "+id(createRoleGroup)+" TO "+id(memberOfCreateRole))
 
 	for _, tc := range []struct{ name, role, want string }{
 		{"miembro del usuario de migrate", memberOfMigrate, "miembro del usuario de migrate"},
 		{"miembro del propietario de una tabla", memberOfOwner, "propietario"},
 		{"CREATE en el esquema public", createInPublic, "esquema public"},
 		{"CREATE en la BD", createInDB, "crear esquemas"},
+		{"miembro de un superusuario", memberOfSuper, "superusuario"},
+		{"miembro sin herencia de un rol con CREATE en public", noInheritMember, "esquema public"},
+		{"miembro de un rol interno", memberOfWriteAll, "rol interno"},
+		{"CREATEDB", createDB, "CREATEDB"},
+		{"CREATEROLE", createRole, "CREATEROLE"},
+		{"miembro de un rol con CREATEROLE", memberOfCreateRole, "CREATEROLE"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			err := upWithRole(t, dbURL, itemsMigrations(), tc.role)
