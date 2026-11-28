@@ -1,0 +1,47 @@
+# Gate en cada PR contra main (D6 de quality-gate). Solo instala Go y llama a
+# task: la lógica vive en el Taskfile.
+name: ci
+
+on:
+  pull_request:
+    branches: [main]
+
+# Un push nuevo a la PR cancela la ejecución anterior.
+concurrency:
+  group: ci-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+# Solo lectura: la PR no recibe permisos de escritura ni secretos (no se usa
+# pull_request_target).
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      # Nunca descarga otro Go. No basta para detectar un Go distinto del
+      # fijado: eso lo hace TestRepoGoMatchesToolchain dentro de task ci.
+      GOTOOLCHAIN: local
+    steps:
+      # v7.0.1 (20-07-2026) y v7.0.0 (16-07-2026): SHA comprobados con
+      # gh api repos/<action>/git/ref/tags/<versión> el 28-11-2026. setup-go
+      # v7.1.0 (17-11-2026) aún no lleva un mes publicada.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # gitleaks recorre todo el historial
+          persist-credentials: false
+
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          # La misma versión que toolchain en go.mod: se sube en bloque con
+          # ella. Con go-version-file, la v7.0.0 instalaba la de la directiva
+          # go e ignoraba toolchain (fde-platform).
+          go-version: "1.27.4"
+          cache-dependency-path: |
+            go.mod
+            **/go.sum
+
+      - name: Gate
+        run: go -C tools tool task --dir .. ci

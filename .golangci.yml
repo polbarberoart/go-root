@@ -1,0 +1,36 @@
+# golangci-lint v2 (versión fijada en tools/golangci-lint/go.mod). Decisión:
+# D5 de openspec/changes/quality-gate/design.md. Fuente:
+# golangci-lint.run/docs/configuration/file y /docs/linters/configuration
+# (consultadas el 21-11-2026 en fde-platform); comprobado con
+# `golangci-lint config verify`.
+#
+# Llegan con su pieza: depguard (platform/ nunca importa apps/) y los
+# build tags de los tests de integración y de contrato.
+version: "2"
+
+linters:
+  # standard: errcheck, govet, ineffassign, staticcheck y unused. El resto se
+  # añade de uno en uno y con motivo, nunca con `default: all`.
+  default: standard
+  enable:
+    - gosec # seguridad estática
+    - nolintlint # toda supresión nombra el linter y el motivo
+    - bodyclose # cuerpos de respuesta HTTP cerrados
+    - noctx # peticiones y comandos con contexto
+    - errorlint # errores envueltos con errors.Is y errors.As
+    - modernize # formas de Go moderno de la versión fijada
+    - exhaustive # switch sobre un enum con todos sus casos
+  settings:
+    nolintlint:
+      require-explanation: true
+      require-specific: true
+
+formatters:
+  enable:
+    - gofmt
+    - goimports
+
+issues:
+  # Sin límites: el gate enseña todos los hallazgos, no los primeros.
+  max-issues-per-linter: 0
+  max-same-issues: 0

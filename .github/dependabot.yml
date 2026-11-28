@@ -1,0 +1,31 @@
+# Actualizaciones de versión mensuales, agrupadas por ecosistema y solo con
+# versiones publicadas hace al menos 30 días (D6 de quality-gate). El cooldown
+# no afecta a las actualizaciones de seguridad, que llegan sin esperar y en
+# PRs sueltas (los grupos solo se aplican a las de versión por defecto).
+# Fuente: docs.github.com/en/code-security/reference/supply-chain-security/dependabot-options-reference
+# (consultada el 22-11-2026 en fde-platform).
+# Dependabot no sube la directiva toolchain de go.mod: Go se sube a mano y en
+# bloque con go-version de .github/workflows/ci.yml.
+# Llegan con la pieza 3: docker y docker-compose.
+version: 2
+
+updates:
+  - package-ecosystem: gomod
+    directories: ["/", "/tools", "/tools/golangci-lint"]
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 30
+    groups:
+      go:
+        patterns: ["*"]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 30
+    groups:
+      actions:
+        patterns: ["*"]

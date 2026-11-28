@@ -1,0 +1,5 @@
+#!/bin/sh
+# Hook de pre-push (D3 de quality-gate): ejecuta el gate y cancela el push si
+# falla. git lo ejecuta en la raíz del árbol de trabajo; se activa con
+# `task setup`. No vigila main: eso lo hace la protección de GitHub.
+exec go -C tools tool task --dir .. check

@@ -1,0 +1,69 @@
+version: '3'
+
+vars:
+  # Las herramientas viven en su propio módulo (tools/go.mod): se ejecutan
+  # desde tools/ y reciben rutas absolutas del repo.
+  TOOL: go -C {{.ROOT_DIR}}/tools tool
+  # golangci-lint, en un módulo aparte (D1 de quality-gate): no puede analizar
+  # la raíz desde su carpeta, así que se pide la ruta del binario compilado
+  # (go tool -n) y se ejecuta aquí (D2).
+  GOLANGCI: '"$(go -C {{.ROOT_DIR}}/tools/golangci-lint tool -n golangci-lint)"'
+
+tasks:
+  check:
+    desc: "Gate: formato, linters, tests, vulnerabilidades, secretos y módulos ordenados"
+    cmds:
+      - task: fmt:check
+      - task: lint
+      - task: test
+        vars: {TEST_FLAGS: '{{.TEST_FLAGS}}'}
+      - task: vuln
+      - task: secrets
+      - task: check:gen
+
+  ci:
+    desc: El gate de la CI, igual que check pero con el detector de carreras
+    cmds:
+      - task: check
+        vars: {TEST_FLAGS: -race}
+
+  test:
+    desc: Tests (incluye las políticas del repo de internal/devtools/policy)
+    cmds:
+      - go test {{.TEST_FLAGS}} ./...
+
+  vuln:
+    desc: Vulnerabilidades conocidas en código alcanzable (govulncheck)
+    cmds:
+      - '{{.TOOL}} govulncheck -C {{.ROOT_DIR}} ./...'
+
+  secrets:
+    desc: Secretos en todo el historial de git, con el valor ocultado (gitleaks)
+    cmds:
+      # --ignore-gitleaks-allow: un comentario en el código no puede saltarse
+      # la comprobación; los falsos positivos van a .gitleaksignore, que
+      # gitleaks lee de la raíz escaneada aunque se ejecute desde tools/
+      # (comprobado en fde-platform, 27-11-2026).
+      - '{{.TOOL}} gitleaks git --no-banner --verbose --redact --ignore-gitleaks-allow {{.ROOT_DIR}}'
+
+  check:gen:
+    desc: Falla si algún go.mod no está ordenado
+    cmds:
+      - go mod tidy -diff
+      - go -C tools mod tidy -diff
+      - go -C tools/golangci-lint mod tidy -diff
+
+  fmt:check:
+    desc: Comprueba el formato (gofmt y goimports) y enseña la diferencia
+    cmds:
+      - '{{.GOLANGCI}} fmt --diff'
+
+  lint:
+    desc: Linters de .golangci.yml
+    cmds:
+      - '{{.GOLANGCI}} run'
+
+  setup:
+    desc: Activa el hook de pre-push versionado en .githooks/
+    cmds:
+      - git config core.hooksPath .githooks

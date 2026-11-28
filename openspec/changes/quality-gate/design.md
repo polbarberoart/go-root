@@ -105,6 +105,20 @@ Go y cada herramienta en la última versión estable que lleve al menos un mes p
 
 Referencia de `fde-platform`: Go 1.27.4, golangci-lint 2.15.0, task 3.54.0, gitleaks 8.30.1 y govulncheck 1.9.0.
 
+**Excepción: el parche de Go no espera.** Los parches de Go (1.27.x) son correcciones de seguridad y de errores críticos, así que se usa el último. La espera de un mes sí aplica a cada versión menor nueva (1.28).
+
+Versiones verificadas el 28-11-2026:
+
+| Herramienta | Versión | Publicada | Fuente |
+|---|---|---|---|
+| Go | 1.27.4 | 10-11-2026 | go.dev/doc/devel/release |
+| golangci-lint | v2.15.0 | 16-10-2026 | proxy.golang.org (`@v/v2.15.0.info`) |
+| task | v3.54.0 | 01-10-2026 | proxy.golang.org |
+| gitleaks | v8.30.1 | 21-02-2026 | proxy.golang.org |
+| govulncheck (`golang.org/x/vuln`) | v1.9.0 | 11-10-2026 | proxy.golang.org. La v1.10.0 (17-11-2026) aún no lleva un mes publicada |
+
+Coinciden con las de `fde-platform`.
+
 ### D8. AGENTS.md y CLAUDE.md mínimos
 
 **`AGENTS.md`** lleva:
