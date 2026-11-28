@@ -23,6 +23,7 @@ tasks:
       - task: secrets
       - task: check:gen
       - task: contract
+        vars: {TEST_FLAGS: '{{.TEST_FLAGS}}'}
 
   ci:
     desc: El gate de la CI, igual que check pero con el detector de carreras
@@ -44,7 +45,7 @@ tasks:
     desc: Construye la imagen de app-seed y le pasa el test de contrato (necesita task db:up)
     cmds:
       - docker build --build-arg MAIN_PKG=./apps/app-seed/cmd/server -t app-seed:contract .
-      - go test -tags=contract -count=1 ./apps/app-seed/
+      - go test -tags=contract -count=1 {{.TEST_FLAGS}} ./apps/app-seed/
     env:
       CONTRACT_IMAGE: app-seed:contract
 
@@ -96,8 +97,19 @@ tasks:
       - '{{.TOOL}} sqlc diff -f {{.ROOT_DIR}}/apps/app-seed/sqlc.yaml'
       # templ no tiene modo diff: regenera y falla si lo versionado cambia.
       # Es tool del go.mod principal (la versión de la librería), no de tools/.
+      # git diff ve lo desfasado; git ls-files --others, un *_templ.go nuevo
+      # sin versionar, que git diff no ve (auditoría externa del 28-11-2026,
+      # hallazgo 11). Lo que ya está en el índice no falla: check se ejecuta
+      # antes del commit.
       - go tool templ generate -path apps
       - git diff --exit-code -- 'apps/**/*_templ.go'
+      - |
+        out="$(git ls-files --others --exclude-standard -- 'apps/**/*_templ.go')"
+        if [ -n "$out" ]; then
+          printf '%s\n' "$out"
+          echo "código de templ sin versionar: añádelo con git add"
+          exit 1
+        fi
 
   gen:
     desc: Regenera el código derivado (sqlc y templ); se versiona y no se edita a mano

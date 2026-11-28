@@ -30,26 +30,37 @@ updates:
         patterns: ["*"]
 
   # Imagen de Postgres de docker-compose.yml (tests y desarrollo local), por
-  # etiqueta y digest.
+  # etiqueta y digest. Las menores de PostgreSQL no esperan (decisiones.md,
+  # "Versiones"): 1 día es el mínimo de cooldown, y sin él serían 3. No está
+  # confirmado que Dependabot distinga mayores de menores en imágenes Docker:
+  # una mayor también llegaría al día siguiente, en una PR que revisa Pol y
+  # que obliga a migrar el volumen (decidido con Pol el 28-11-2026).
   - package-ecosystem: docker-compose
     directory: /
     schedule:
       interval: monthly
     cooldown:
-      default-days: 30
+      default-days: 1
     groups:
       compose:
         patterns: ["*"]
 
-  # Imágenes del Dockerfile (golang y distroless), por etiqueta y digest. Si
-  # sube la etiqueta de golang sin la directiva toolchain, la PR falla en
-  # TestRepoDockerGoMatchesToolchain: Go se sube a mano y en bloque.
+  # Imágenes del Dockerfile, por etiqueta y digest: solo distroless, que no
+  # espera (decisiones.md, "Versiones"). golang se ignora: se sube a mano y
+  # en bloque con la directiva toolchain (docs/base/herramientas.md), y en la
+  # misma PR que distroless bloqueaba también su digest. Ignorarla no quita
+  # avisos de seguridad: Dependabot no los da para imágenes de contenedor;
+  # los parches de Go van en la revisión mensual. Auditoría externa del
+  # 28-11-2026, hallazgo 17; fuente: "Dependabot options reference"
+  # (docs.github.com, consultada el 28-11-2026).
   - package-ecosystem: docker
     directory: /
     schedule:
       interval: monthly
     cooldown:
-      default-days: 30
+      default-days: 1
+    ignore:
+      - dependency-name: golang
     groups:
       docker:
         patterns: ["*"]

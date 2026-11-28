@@ -281,6 +281,19 @@ func froms(dockerfile []byte) []fromLine {
 	return out
 }
 
+// imageName devuelve el nombre de la imagen de una referencia de FROM, sin
+// digest, sin etiqueta y sin los prefijos de Docker Hub: golang,
+// golang:1.27.4-trixie@sha256:… y docker.io/library/golang@sha256:… dan
+// "golang" (auditoría externa del 28-11-2026, hallazgo 10).
+func imageName(ref string) string {
+	name, _, _ := strings.Cut(ref, "@")
+	if i := strings.LastIndex(name, ":"); i > strings.LastIndex(name, "/") {
+		name = name[:i]
+	}
+	name = strings.TrimPrefix(name, "docker.io/")
+	return strings.TrimPrefix(name, "library/")
+}
+
 var golangTagRe = regexp.MustCompile(`^(?:docker\.io/)?(?:library/)?golang:(\d+\.\d+\.\d+)(?:-[^@]*)?(?:@|$)`)
 
 // checkDockerGo falla si una imagen golang del Dockerfile no lleva
@@ -294,7 +307,7 @@ func checkDockerGo(dockerfile, gomod []byte) error {
 	}
 	pinned := strings.TrimPrefix(string(m[1]), "go")
 	for _, f := range froms(dockerfile) {
-		if !strings.Contains(f.ref, "golang:") && !strings.HasPrefix(f.ref, "golang@") {
+		if imageName(f.ref) != "golang" {
 			continue
 		}
 		v := golangTagRe.FindStringSubmatch(f.ref)
