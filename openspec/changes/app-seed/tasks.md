@@ -33,8 +33,8 @@
 
 ## 8. Cierre
 
-- [ ] 8.1 Comprobar que cada escenario de `app-home` tiene su comentario `// Escenario: app-home › …` en algún test, y que no queda ninguna referencia a `demo` ni a `fde-platform` en `apps/`. Verificar: `git grep` por escenario y `git grep -n -i "demo\|fde-platform" apps/` sin resultados.
-- [ ] 8.2 Actualizar `docs/proyecto/decisiones.md`: pieza 3 hecha, el E2E con chromedp en su propia change justo después, y la hora en UTC. Verificar: `task check` en verde.
+- [x] 8.1 Comprobar que cada escenario de `app-home` tiene su comentario `// Escenario: app-home › …` en algún test, y que no queda ninguna referencia a `demo` ni a `fde-platform` en `apps/`. Verificar: `git grep` por escenario y `git grep -n -i "demo\|fde-platform" apps/` sin resultados.
+- [x] 8.2 Actualizar `docs/proyecto/decisiones.md`: pieza 3 hecha, el E2E con chromedp en su propia change justo después, y la hora en UTC. Verificar: `task check` en verde.
 - [ ] 8.3 Revisión de código del diff completo de la change (`/code-review`), corrigiendo lo real con el test en rojo primero. Verificar: los hallazgos quedan corregidos o anotados con su motivo.
 - [ ] 8.4 `task ci` en verde en local, y PR con la CI en verde. Verificar: checks de la PR.
 

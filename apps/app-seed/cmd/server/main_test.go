@@ -38,7 +38,7 @@ func TestRunMissingDatabaseURL(t *testing.T) {
 
 // migrate recibe el rol de serve de DATABASE_APP_ROLE: si la app dejara de
 // leerlo, el job de migración terminaría bien sin conceder nada y serve
-// fallaría solo al desplegar (hallazgo de /code-review en fde-platform).
+// fallaría solo al desplegar (hallazgo de una revisión de código).
 // Escenario: image-contract › Permisos del rol de la app tras migrate › Rol configurado
 func TestLoadConfigReadsAppRole(t *testing.T) {
 	t.Setenv("APP_ENV", "dev")
