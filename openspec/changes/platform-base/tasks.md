@@ -3,14 +3,14 @@
 ## 1. Postgres para los tests
 
 - [ ] 1.1 Verificar la versión y el digest de `postgres:18.x-trixie` (regla de un mes, D5) y copiar `docker-compose.yml` con la BD `goroot`. Verificar: `task db:up` deja el contenedor *healthy* y `pg_isready` responde.
-- [ ] 1.2 Añadir al `Taskfile` `db:up`, `db:down` y `test:integration` (en `check`, después de `test`), y al `.golangci.yml` el build tag `integration`. Verificar: `task check` en verde (aún sin tests de integración).
+- [x] 1.2 Añadir al `Taskfile` `db:up`, `db:down` y `test:integration` (en `check`, después de `test`), y al `.golangci.yml` el build tag `integration`. Verificar: `task check` en verde (aún sin tests de integración).
 
 ## 2. platform/ sin BD
 
-- [ ] 2.1 Copiar `platform/config` (D1). Verificar: `go test ./platform/config` en verde y `task lint` sin hallazgos.
-- [ ] 2.2 Copiar `platform/applog` sin la traza (D2). Verificar: `go test ./platform/applog` en verde y `git grep -i traceparent` sin resultados.
-- [ ] 2.3 Añadir `aborted: true` (D3) con el escenario "Respuesta cortada" en el test de pánico, escrito primero en rojo. Verificar: el test falla antes del cambio y pasa después.
-- [ ] 2.4 Copiar `platform/server` (D1). Verificar: `go test -race ./platform/server` en verde.
+- [x] 2.1 Copiar `platform/config` (D1). Verificar: `go test ./platform/config` en verde y `task lint` sin hallazgos.
+- [x] 2.2 Copiar `platform/applog` sin la traza (D2). Verificar: `go test ./platform/applog` en verde y `git grep -i traceparent` sin resultados.
+- [x] 2.3 Añadir `aborted: true` (D3) con el escenario "Respuesta cortada" en el test de pánico, escrito primero en rojo. Verificar: el test falla antes del cambio y pasa después.
+- [x] 2.4 Copiar `platform/server` (D1). Verificar: `go test -race ./platform/server` en verde.
 
 ## 3. platform/ con BD
 

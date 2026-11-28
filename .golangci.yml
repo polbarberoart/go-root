@@ -4,9 +4,16 @@
 # (consultadas el 21-11-2026 en fde-platform); comprobado con
 # `golangci-lint config verify`.
 #
-# Llegan con su pieza: depguard (platform/ nunca importa apps/) y los
-# build tags de los tests de integración y de contrato.
+# Llegan con su pieza: depguard (platform/ nunca importa apps/) y el build
+# tag de los tests de contrato.
 version: "2"
+
+run:
+  # Sin esto, los ficheros con //go:build integration (tests de BD) no pasan
+  # por ningún linter. Fuente: golangci-lint.run/docs/configuration/file,
+  # run.build-tags (consultada el 23-11-2026 en fde-platform).
+  build-tags:
+    - integration
 
 linters:
   # standard: errcheck, govet, ineffassign, staticcheck y unused. El resto se
