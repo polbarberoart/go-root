@@ -97,14 +97,17 @@ tasks:
       - '{{.TOOL}} sqlc diff -f {{.ROOT_DIR}}/apps/app-seed/sqlc.yaml'
       # templ no tiene modo diff: regenera y falla si lo versionado cambia.
       # Es tool del go.mod principal (la versión de la librería), no de tools/.
-      # git status y no git diff: también ve un *_templ.go nuevo sin
-      # versionar (auditoría externa del 28-11-2026, hallazgo 11).
+      # git diff ve lo desfasado; git ls-files --others, un *_templ.go nuevo
+      # sin versionar, que git diff no ve (auditoría externa del 28-11-2026,
+      # hallazgo 11). Lo que ya está en el índice no falla: check se ejecuta
+      # antes del commit.
       - go tool templ generate -path apps
+      - git diff --exit-code -- 'apps/**/*_templ.go'
       - |
-        out="$(git status --porcelain -- 'apps/**/*_templ.go')"
+        out="$(git ls-files --others --exclude-standard -- 'apps/**/*_templ.go')"
         if [ -n "$out" ]; then
           printf '%s\n' "$out"
-          echo "código de templ sin regenerar o sin versionar: ejecuta task gen y commitea"
+          echo "código de templ sin versionar: añádelo con git add"
           exit 1
         fi
 
