@@ -4,8 +4,7 @@
 # (consultadas el 21-11-2026 en fde-platform); comprobado con
 # `golangci-lint config verify`.
 #
-# Llegan con su pieza: depguard (platform/ nunca importa apps/) y el build
-# tag de los tests de contrato.
+# Llega con su pieza: el build tag de los tests de contrato.
 version: "2"
 
 run:
@@ -31,6 +30,16 @@ linters:
   settings:
     depguard:
       rules:
+        # El compilador ya impide importar apps/<app>/internal desde fuera de
+        # la app; esta regla cierra el único hueco: que platform/ importe un
+        # paquete de apps/ que no sea internal (spec quality-gate, "platform
+        # no depende de las apps").
+        platform-no-apps:
+          files:
+            - "**/platform/**"
+          deny:
+            - pkg: "github.com/polbarberoart/go-root/apps/"
+              desc: "platform/ nunca importa apps/"
         # pgtest lleva las credenciales de desarrollo del compose e importa
         # testing: solo lo usan los tests (revisión de seguridad de cierre de
         # platform-image-contract en fde-platform, 25-11-2026).

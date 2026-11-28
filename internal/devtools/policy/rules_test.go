@@ -1,18 +1,25 @@
 // Package policy comprueba con tests las políticas del repo que no cubren el
 // compilador ni el linter: el Go en uso igual a la directiva toolchain de
-// go.mod y el índice de docs de AGENTS.md completo. Solo tiene tests, así
-// que entra en `task test` sin una tarea propia (D4 de quality-gate).
+// go.mod, el índice de docs de AGENTS.md completo y el JS de terceros con
+// su checksum. Solo tiene tests, así que entra en `task test` sin una tarea
+// propia (D4 de quality-gate).
 //
-// Cada regla es una función pura (bytes de entrada, hallazgos de salida) con
-// un test de fixtures y otro contra el repo real.
+// Cada regla es una función pura (bytes o un fs.FS de entrada, hallazgos de
+// salida) con un test de fixtures y otro contra el repo real.
 package policy
 
 import (
+	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
 	"fmt"
+	"io/fs"
 	"os"
 	"os/exec"
 	"path"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -109,4 +116,137 @@ func indexFindings(agents []byte, files []string) []string {
 		}
 	}
 	return findings
+}
+
+// sha256Re es un SHA-256 en hexadecimal y en minúscula.
+var sha256Re = regexp.MustCompile(`^[0-9a-f]{64}$`)
+
+func sha256Hex(b []byte) string {
+	sum := sha256.Sum256(b)
+	return hex.EncodeToString(sum[:])
+}
+
+// staticFiles devuelve, ordenados, todos los ficheros bajo apps/*/static,
+// también en subcarpetas, salvo los ocultos (.DS_Store de Finder y
+// parecidos): git los ignora, la CI no los ve y no se sirven, así que el
+// gate no puede fallar por ellos solo en el portátil.
+func staticFiles(fsys fs.FS) ([]string, error) {
+	dirs, err := fs.Glob(fsys, "apps/*/static")
+	if err != nil {
+		return nil, err
+	}
+	var files []string
+	for _, dir := range dirs {
+		err := fs.WalkDir(fsys, dir, func(p string, d fs.DirEntry, err error) error {
+			if err != nil {
+				return err
+			}
+			if !d.IsDir() && !strings.HasPrefix(d.Name(), ".") {
+				files = append(files, p)
+			}
+			return nil
+		})
+		if err != nil {
+			return nil, err
+		}
+	}
+	slices.Sort(files)
+	return files, nil
+}
+
+// vendoredManifests devuelve los manifiestos (.json) de ficheros de
+// terceros de las apps, también en subcarpetas de static.
+func vendoredManifests(fsys fs.FS) ([]string, error) {
+	files, err := staticFiles(fsys)
+	if err != nil {
+		return nil, err
+	}
+	var manifests []string
+	for _, f := range files {
+		if path.Ext(f) == ".json" {
+			manifests = append(manifests, f)
+		}
+	}
+	return manifests, nil
+}
+
+// vendoredManifest describe un fichero de terceros guardado en el repo: el
+// fichero, en la misma carpeta que el manifiesto, su versión, los dos
+// orígenes de los que se descargó (tienen que coincidir) y su SHA-256.
+type vendoredManifest struct {
+	File    string   `json:"file"`
+	Version string   `json:"version"`
+	Sources []string `json:"sources"`
+	SHA256  string   `json:"sha256"`
+}
+
+func readVendoredManifest(fsys fs.FS, manifestPath string) (vendoredManifest, error) {
+	var m vendoredManifest
+	data, err := fs.ReadFile(fsys, manifestPath)
+	if err != nil {
+		return m, err
+	}
+	dec := json.NewDecoder(bytes.NewReader(data))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&m); err != nil {
+		return m, fmt.Errorf("%s: leer: %w", manifestPath, err)
+	}
+	switch {
+	case m.File == "" || path.Base(m.File) != m.File || strings.HasPrefix(m.File, "."):
+		return m, fmt.Errorf("%s: file tiene que ser un nombre de fichero de su misma carpeta", manifestPath)
+	case m.Version == "":
+		return m, fmt.Errorf("%s: falta version", manifestPath)
+	case len(m.Sources) < 2:
+		return m, fmt.Errorf("%s: sources necesita al menos dos orígenes que coincidan", manifestPath)
+	case !sha256Re.MatchString(m.SHA256):
+		return m, fmt.Errorf("%s: sha256 tiene que tener 64 caracteres hexadecimales en minúscula", manifestPath)
+	}
+	return m, nil
+}
+
+// checkVendored comprueba que el fichero de un manifiesto existe y coincide
+// con su SHA-256.
+func checkVendored(fsys fs.FS, manifestPath string) error {
+	m, err := readVendoredManifest(fsys, manifestPath)
+	if err != nil {
+		return err
+	}
+	file := path.Join(path.Dir(manifestPath), m.File)
+	data, err := fs.ReadFile(fsys, file)
+	if err != nil {
+		return fmt.Errorf("%s: %w", file, err)
+	}
+	if got := sha256Hex(data); got != m.SHA256 {
+		return fmt.Errorf("%s: no coincide con su SHA-256 de %s (tiene %s)", file, manifestPath, got)
+	}
+	return nil
+}
+
+// unmanifestedVendored devuelve los ficheros de apps/*/static (de
+// cualquier tipo y en cualquier subcarpeta) que ningún manifiesto de su
+// carpeta nombra. Los manifiestos (.json) y el código Go no lo necesitan.
+func unmanifestedVendored(fsys fs.FS) ([]string, error) {
+	files, err := staticFiles(fsys)
+	if err != nil {
+		return nil, err
+	}
+	manifests, err := vendoredManifests(fsys)
+	if err != nil {
+		return nil, err
+	}
+	named := map[string]bool{}
+	for _, mp := range manifests {
+		m, err := readVendoredManifest(fsys, mp)
+		if err != nil {
+			return nil, err
+		}
+		named[path.Join(path.Dir(mp), m.File)] = true
+	}
+	var orphans []string
+	for _, f := range files {
+		if ext := path.Ext(f); ext != ".json" && ext != ".go" && !named[f] {
+			orphans = append(orphans, f)
+		}
+	}
+	return orphans, nil
 }

@@ -1,0 +1,9 @@
+{
+  "file": "htmx-4.0.0.min.js",
+  "version": "4.0.0",
+  "sources": [
+    "https://github.com/bigskysoftware/htmx/releases/download/v4.0.0/htmx-4.0.0-dist.zip (dist/htmx.min.js)",
+    "https://cdn.jsdelivr.net/npm/htmx.org@4.0.0/dist/htmx.min.js"
+  ],
+  "sha256": "e484d9171a9db30a39c8f16e3d709d4137f3211c659f8e6125816635033d593f"
+}

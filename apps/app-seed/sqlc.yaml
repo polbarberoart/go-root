@@ -1,0 +1,13 @@
+# sqlc de app-seed: el esquema sale de las migraciones de goose (sqlc ignora
+# las secciones Down) y el código va a internal/queries, que se versiona y
+# no se edita a mano (task gen; task check:gen falla si no está al día).
+version: "2"
+sql:
+  - engine: postgresql
+    schema: db/migrations
+    queries: db/queries
+    gen:
+      go:
+        package: queries
+        out: internal/queries
+        sql_package: pgx/v5

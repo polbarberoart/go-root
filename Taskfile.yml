@@ -49,6 +49,21 @@ tasks:
     cmds:
       - docker compose down
 
+  db:migrate:
+    desc: Aplica las migraciones de app-seed al Postgres local (necesita task db:up)
+    env: &app-seed-local
+      APP_ENV: local
+      # Credenciales de desarrollo del compose: públicas y solo en 127.0.0.1.
+      DATABASE_URL: postgres://dev:dev@127.0.0.1:5432/goroot?sslmode=disable
+    cmds:
+      - go run ./apps/app-seed/cmd/server migrate
+
+  run:
+    desc: Arranca app-seed en local en http://localhost:8080 (necesita task db:up y task db:migrate)
+    env: *app-seed-local
+    cmds:
+      - go run ./apps/app-seed/cmd/server serve
+
   vuln:
     desc: Vulnerabilidades conocidas en código alcanzable (govulncheck)
     cmds:
@@ -64,11 +79,22 @@ tasks:
       - '{{.TOOL}} gitleaks git --no-banner --verbose --redact --ignore-gitleaks-allow {{.ROOT_DIR}}'
 
   check:gen:
-    desc: Falla si algún go.mod no está ordenado
+    desc: Falla si el código derivado no está al día (go.mod ordenados, sqlc y templ)
     cmds:
       - go mod tidy -diff
       - go -C tools mod tidy -diff
       - go -C tools/golangci-lint mod tidy -diff
+      - '{{.TOOL}} sqlc diff -f {{.ROOT_DIR}}/apps/app-seed/sqlc.yaml'
+      # templ no tiene modo diff: regenera y falla si lo versionado cambia.
+      # Es tool del go.mod principal (la versión de la librería), no de tools/.
+      - go tool templ generate -path apps
+      - git diff --exit-code -- 'apps/**/*_templ.go'
+
+  gen:
+    desc: Regenera el código derivado (sqlc y templ); se versiona y no se edita a mano
+    cmds:
+      - '{{.TOOL}} sqlc generate -f {{.ROOT_DIR}}/apps/app-seed/sqlc.yaml'
+      - go tool templ generate -path apps
 
   fmt:check:
     desc: Comprueba el formato (gofmt y goimports) y enseña la diferencia
