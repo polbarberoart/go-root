@@ -9,7 +9,7 @@
 
 ## 2. `AGENTS.md`
 
-- [ ] 2.1 Ampliar `AGENTS.md` según D1: el criterio con su fuente; principios; prohibiciones y excepciones del stack; la línea de estructura; arquitectura; las cinco normas de seguridad; proceso; agentes; fuentes; y cómo trabajar con Pol. Verificar: `wc -l AGENTS.md` < 200 y `task check` en verde. Cada sección pasa la prueba de D1: no repite nada que diga `go.mod`, el `Taskfile` o la estructura de carpetas.
+- [x] 2.1 Ampliar `AGENTS.md` según D1: el criterio con su fuente; principios; prohibiciones y excepciones del stack; la línea de estructura; arquitectura; las cinco normas de seguridad; proceso; agentes; fuentes; y cómo trabajar con Pol. Verificar: `wc -l AGENTS.md` < 200 y `task check` en verde. Cada sección pasa la prueba de D1: no repite nada que diga `go.mod`, el `Taskfile` o la estructura de carpetas.
 
 ## 3. Revisión de código y skills
 
