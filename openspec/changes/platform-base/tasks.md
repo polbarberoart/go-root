@@ -21,7 +21,7 @@
 
 ## 4. CI y Dependabot
 
-- [ ] 4.1 Añadir el paso `task db:up` a la CI y `docker-compose` a Dependabot (D5). Verificar: la PR muestra `check` en verde con los tests de integración en el log.
+- [x] 4.1 Añadir el paso `task db:up` a la CI y `docker-compose` a Dependabot (D5). Verificar: la PR muestra `check` en verde con los tests de integración en el log.
 
 ## 5. Cierre
 
