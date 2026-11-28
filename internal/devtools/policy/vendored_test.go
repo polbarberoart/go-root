@@ -81,7 +81,8 @@ func TestCheckVendored(t *testing.T) {
 }
 
 // Todo fichero de apps/*/static, también en subcarpetas y de cualquier
-// tipo, necesita manifiesto; los .json (manifiestos) y el código Go no.
+// tipo, necesita manifiesto; los .json (manifiestos), el código Go y los
+// ficheros ocultos no.
 func TestUnmanifestedVendored(t *testing.T) {
 	// Escenario: quality-gate › JS de terceros con checksum › Fichero sin manifiesto
 	fsys := fstest.MapFS{
@@ -96,6 +97,10 @@ func TestUnmanifestedVendored(t *testing.T) {
 		"apps/a/static/vendor/sub.json":    {Data: []byte(strings.Replace(goodManifest, "lib-1.0.min.js", "sub.min.js", 1))},
 		"apps/a/static/vendor/suelto.js":   {Data: []byte("v")},
 		"apps/a/internal/x/no-estatico.js": {Data: []byte("fuera de static")},
+		// Ficheros ocultos que crea el sistema (Finder) y que git ignora: no
+		// son de terceros y no se sirven.
+		"apps/a/static/.DS_Store":        {Data: []byte("finder")},
+		"apps/a/static/vendor/.DS_Store": {Data: []byte("finder")},
 	}
 	got, err := unmanifestedVendored(fsys)
 	if err != nil {

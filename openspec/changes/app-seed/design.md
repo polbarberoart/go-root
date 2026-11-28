@@ -118,3 +118,16 @@ golangci-lint ya excluye el código generado por defecto (`generated: lax`). Se 
 - **[`templ generate` reescribe todos los `*_templ.go`]** El paso de `check:gen` modifica el árbol de trabajo si algo cambia. → Es lo que se busca: falla y enseña la diferencia. El mismo diseño funcionó en `fde-platform`.
 - **[x/net fijada a mano]** Puede quedarse atrás. → La sube Dependabot (gomod en `/`). govulncheck avisa si aparece una vulnerabilidad.
 - **[El usuario sintético en la migración]** Una app de cliente lo copiaría al partir de app-seed. → El comentario de la migración y el `AGENTS.md` de la app lo marcan como excepción de la plantilla, que se borra al empezar un proyecto.
+
+## Revisión de código (28-11-2026)
+
+`/code-review` sobre `main...feat/app-seed` dio 5 hallazgos.
+
+**Corregido:**
+- **1. Ficheros ocultos en `apps/*/static/`.** Un `.DS_Store` de Finder hacía fallar `task check` y el pre-push en el portátil, mientras la CI pasaba. `staticFiles` ignora ahora los ficheros ocultos. Test en rojo primero, en `TestUnmanifestedVendored`.
+
+**En espera, sin un fallo ocurrido (proporcionalidad):**
+- **2. El glob `**/platform/**` de depguard se compara con la ruta absoluta.** Solo fallaría si el repo se clona bajo una carpeta llamada `platform`. Hoy no pasa en el portátil ni en la CI.
+- **3. `check:gen` no ve un `*_templ.go` sin versionar ni uno huérfano.** Si falta uno nuevo, la compilación falla en la CI, así que eso ya está cubierto. Uno huérfano es código muerto que compila.
+- **4. Nada ata la `version` del manifiesto al nombre del fichero.** Una subida de htmx que no renombre el fichero serviría la versión nueva con caché inmutable. Se sube a mano, como mucho una vez al mes, y la versión va en el nombre por norma (D5).
+- **5. El nombre de htmx se escribe en `HTMX`, en `//go:embed` y en `htmx.json`.** Si se desincronizan, fallan la compilación, `TestServesHTMX` o el test del checksum.

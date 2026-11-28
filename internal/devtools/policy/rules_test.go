@@ -127,7 +127,9 @@ func sha256Hex(b []byte) string {
 }
 
 // staticFiles devuelve, ordenados, todos los ficheros bajo apps/*/static,
-// también en subcarpetas.
+// también en subcarpetas, salvo los ocultos (.DS_Store de Finder y
+// parecidos): git los ignora, la CI no los ve y no se sirven, así que el
+// gate no puede fallar por ellos solo en el portátil.
 func staticFiles(fsys fs.FS) ([]string, error) {
 	dirs, err := fs.Glob(fsys, "apps/*/static")
 	if err != nil {
@@ -139,7 +141,7 @@ func staticFiles(fsys fs.FS) ([]string, error) {
 			if err != nil {
 				return err
 			}
-			if !d.IsDir() {
+			if !d.IsDir() && !strings.HasPrefix(d.Name(), ".") {
 				files = append(files, p)
 			}
 			return nil
