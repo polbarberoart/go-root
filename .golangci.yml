@@ -4,9 +4,16 @@
 # (consultadas el 21-11-2026 en fde-platform); comprobado con
 # `golangci-lint config verify`.
 #
-# Llegan con su pieza: depguard (platform/ nunca importa apps/) y los
-# build tags de los tests de integración y de contrato.
+# Llegan con su pieza: depguard (platform/ nunca importa apps/) y el build
+# tag de los tests de contrato.
 version: "2"
+
+run:
+  # Sin esto, los ficheros con //go:build integration (tests de BD) no pasan
+  # por ningún linter. Fuente: golangci-lint.run/docs/configuration/file,
+  # run.build-tags (consultada el 23-11-2026 en fde-platform).
+  build-tags:
+    - integration
 
 linters:
   # standard: errcheck, govet, ineffassign, staticcheck y unused. El resto se
@@ -14,6 +21,7 @@ linters:
   default: standard
   enable:
     - gosec # seguridad estática
+    - depguard # qué paquete puede importar qué
     - nolintlint # toda supresión nombra el linter y el motivo
     - bodyclose # cuerpos de respuesta HTTP cerrados
     - noctx # peticiones y comandos con contexto
@@ -21,6 +29,18 @@ linters:
     - modernize # formas de Go moderno de la versión fijada
     - exhaustive # switch sobre un enum con todos sus casos
   settings:
+    depguard:
+      rules:
+        # pgtest lleva las credenciales de desarrollo del compose e importa
+        # testing: solo lo usan los tests (revisión de seguridad de cierre de
+        # platform-image-contract en fde-platform, 25-11-2026).
+        pgtest-only-in-tests:
+          files:
+            - "$all"
+            - "!$test"
+          deny:
+            - pkg: "github.com/polbarberoart/go-root/platform/pgtest"
+              desc: "pgtest solo se importa desde *_test.go"
     nolintlint:
       require-explanation: true
       require-specific: true

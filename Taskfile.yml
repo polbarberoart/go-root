@@ -17,6 +17,8 @@ tasks:
       - task: lint
       - task: test
         vars: {TEST_FLAGS: '{{.TEST_FLAGS}}'}
+      - task: test:integration
+        vars: {TEST_FLAGS: '{{.TEST_FLAGS}}'}
       - task: vuln
       - task: secrets
       - task: check:gen
@@ -31,6 +33,21 @@ tasks:
     desc: Tests (incluye las políticas del repo de internal/devtools/policy)
     cmds:
       - go test {{.TEST_FLAGS}} ./...
+
+  test:integration:
+    desc: Tests con el build tag integration, sin caché (los que tocan la BD necesitan task db:up)
+    cmds:
+      - go test -tags=integration -count=1 {{.TEST_FLAGS}} ./...
+
+  db:up:
+    desc: Arranca Postgres local (necesita Colima en marcha)
+    cmds:
+      - docker compose up -d --wait db
+
+  db:down:
+    desc: Para Postgres local (conserva los datos)
+    cmds:
+      - docker compose down
 
   vuln:
     desc: Vulnerabilidades conocidas en código alcanzable (govulncheck)
