@@ -1,0 +1,10 @@
+# Falsos positivos de gitleaks, uno por línea, sin el commit
+# (fichero:regla:línea) para que valgan aunque la PR se fusione con squash.
+# Solo valores inventados de tests; nunca un secreto real. Cada uno, con su
+# motivo. Un comentario en el código no puede saltarse la comprobación
+# (--ignore-gitleaks-allow en el Taskfile).
+
+# Contraseña inventada de TestInvalidURLDoesNotLeak: comprueba que DATABASE_URL no sale en los errores.
+platform/db/db_test.go:generic-api-key:118
+# Contraseña inventada de TestUpInvalidURLDoesNotLeak: misma comprobación en migrate.
+platform/migrate/migrate_test.go:generic-api-key:154

@@ -93,6 +93,14 @@ Quedan pendientes, con nombre, hasta que llegue el test de contrato. No se escri
 
 **Orden de las piezas:** el contrato necesita una app, y ya no existe `contractapp`. Así que app-seed (hoy pieza 4) va antes que el contrato de la imagen (hoy pieza 3). Se corrige en `decisiones.md`, junto con que el compose llega en esta pieza.
 
+### D8. `.gitleaksignore` con el primer falso positivo
+
+Las contraseñas inventadas de `TestInvalidURLDoesNotLeak` (db) y `TestUpInvalidURLDoesNotLeak` (migrate) las detecta gitleaks (`generic-api-key`). Son justo los tests que comprueban que una contraseña nunca sale en un error.
+
+Llega `.gitleaksignore`, como estaba previsto (decisiones.md, sección 3), pero con entradas **sin commit** (`fichero:regla:línea`). En `fde-platform` llevaban el SHA del commit, y una fusión con *squash* lo cambia. gitleaks 8.30.1 admite esta forma (`detect/detect.go:712-721`): comprobado el 28-11-2026 con y sin el fichero.
+
+Contrapartida: la entrada vale para esa línea en cualquier commit. Si la línea se mueve, el gate vuelve a fallar, que es el lado seguro.
+
 ## Risks / Trade-offs
 
 - **[`task check` necesita Postgres en marcha]** → El test falla pidiendo `task db:up`; nunca se salta. Requiere Colima en el portátil, como en `fde-platform`.
