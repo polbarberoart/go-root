@@ -39,15 +39,19 @@ func TestCheckToolchain(t *testing.T) {
 // GOTOOLCHAIN=local no basta: Go acepta cualquier versión que cumpla la
 // directiva go y trata toolchain como una preferencia. Este test hace que un
 // Go distinto del fijado falle en task check, en el portátil, el hook y la CI.
+// Mira los tres go.mod: Go se sube en bloque (docs/base/herramientas.md), y
+// uno olvidado pasaba el gate (auditoría externa del 28-11-2026, hallazgo 10).
 func TestRepoGoMatchesToolchain(t *testing.T) {
 	// Escenario: quality-gate › Go fijado › Otro parche de Go
 	root := repoRoot(t)
-	data, err := root.ReadFile("go.mod")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := checkToolchain(data, runtime.Version()); err != nil {
-		t.Error(err)
+	for _, mod := range []string{"go.mod", "tools/go.mod", "tools/golangci-lint/go.mod"} {
+		data, err := root.ReadFile(mod)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := checkToolchain(data, runtime.Version()); err != nil {
+			t.Errorf("%s: %v", mod, err)
+		}
 	}
 }
 

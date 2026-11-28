@@ -20,6 +20,12 @@ func TestCheckDockerGo(t *testing.T) {
 		{"otro parche", "", "# imagen\nFROM golang:1.27.4-trixie" + digest + " AS build\n", "línea 2: FROM golang:1.27.4-trixie"},
 		{"sin versión", "", "FROM golang:latest" + digest + "\n", "golang:latest"},
 		{"solo digest", "", "FROM golang" + digest + "\n", "la imagen de Go tiene que ser golang:1.27.5-…"},
+		// Auditoría externa del 28-11-2026, hallazgo 10: el nombre se
+		// normaliza antes de decidir si es la imagen de Go.
+		{"sin etiqueta ni digest", "", "FROM golang AS build\n", "FROM golang:"},
+		{"nombre completo con digest", "", "FROM docker.io/library/golang" + digest + "\n", "FROM docker.io/library/golang@"},
+		{"nombre completo, otro parche", "", "FROM docker.io/library/golang:1.27.4" + digest + "\n", "golang:1.27.4"},
+		{"otra imagen que empieza por golang", "", "FROM golangci/golangci-lint:v2.6.0" + digest + "\n", ""},
 		{"sin golang", "", "FROM scratch\n", ""},
 		{"sin directiva toolchain", "module example.com/m\n\ngo 1.27.0\n", "FROM scratch\n", "go.mod no tiene directiva toolchain"},
 	}
