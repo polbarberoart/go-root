@@ -1,0 +1,29 @@
+package home
+
+// page es la página de inicio: saluda al usuario de la BD y trae el
+// fragmento de /greeting con htmx. Sin scripts ni estilos en línea, para la
+// CSP estricta (spec app-home); en htmx, sin hx-on, filtros ni valores js:.
+templ page(name, htmxSrc string) {
+	<!DOCTYPE html>
+	<html lang="es">
+		<head>
+			<meta charset="utf-8"/>
+			<meta name="viewport" content="width=device-width, initial-scale=1"/>
+			<title>app-seed</title>
+			<script src={ htmxSrc } defer></script>
+		</head>
+		<body>
+			<main>
+				<h1>Hola, { name }</h1>
+				<p>Esta página la ha generado el servidor con un dato de Postgres.</p>
+				<button type="button" hx-get="/greeting" hx-target="#greeting">Pedir un saludo al servidor</button>
+				<p id="greeting" aria-live="polite"></p>
+			</main>
+		</body>
+	</html>
+}
+
+// greeting es el fragmento que inserta htmx: sin <html> ni <head>.
+templ greeting(clock string) {
+	<span>Este saludo lo ha enviado el servidor a las { clock }.</span>
+}
