@@ -45,11 +45,11 @@ Traspaso desde `fde-platform`, escrito el 28-11-2026 al cerrar la conversación 
 | Herramientas | `tools/go.mod` con `task`, `gitleaks` y `govulncheck` (`go tool`). **golangci-lint también con `go tool`, en un módulo propio** (ver abajo) |
 | `task setup` | `git config core.hooksPath .githooks` |
 | Hook pre-push | `.githooks/pre-push`: unas líneas de shell que ejecutan `task check`. No vigila `main`: eso lo hace GitHub |
-| Tests de política | Go igual a `toolchain` (fallo real en `fde-platform`: `setup-go` instalaba la directiva `go` e ignoraba `toolchain`) · índice de docs completo · sin `POR-RELLENAR` |
+| Tests de política | Go igual a `toolchain` (fallo real en `fde-platform`: `setup-go` instalaba la directiva `go` e ignoraba `toolchain`) · índice de docs completo |
 | CI | checkout → setup-go → `task ci`, solo lectura y sin secretos. Dependabot de gomod y actions |
 | GitHub (lo activa Pol, tras la primera CI en verde) | Protección de `main` (PR obligatoria, CI en verde, sin force push ni borrado) · *Require actions to be pinned to a full-length commit SHA* (sustituye al test de política: el repo lo admite, `sha_pinning_required` en la API, 28-11-2026) · CodeQL *default setup* |
 
-**Llegan con su pieza**: integración y `db:up` (pieza 2) · Dockerfile por digest, Go del Dockerfile, contrato y Dependabot de docker (pieza 3) · sqlc y templ en `check:gen`, JS de terceros con checksum y E2E con chromedp (pieza 4).
+**Llegan con su pieza**: integración y `db:up` (pieza 2) · Dockerfile por digest, Go del Dockerfile, contrato y Dependabot de docker (pieza 3) · sqlc y templ en `check:gen`, JS de terceros con checksum y E2E con chromedp (pieza 4) · test de `POR-RELLENAR`, con las plantillas de `docs/proyecto/` (pieza 5; hoy no tendría nada que vigilar) · `.gitleaksignore`, con el primer falso positivo.
 
 **Descartado**: prohibición de `.sh` y su test · instalador `setup` y `tools/binaries.json` · `prepush` en Go · test de actions por SHA (lo hace GitHub) · check de ficheros generados de OpenSpec · `tofu` e `infra:*` · **medidor de tamaño por PR**: no detecta la sobreingeniería de arquitectura, infraestructura o seguridad, que es la que importa; la defensa es la proporcionalidad contra `objetivo.md`.
 
@@ -72,18 +72,18 @@ Traspaso desde `fde-platform`, escrito el 28-11-2026 al cerrar la conversación 
 
 | Orden | Pieza | Desde `fde-platform` | Notas |
 |---|---|---|---|
-| 1 | Capa 1 | `Taskfile.yml`, `tools/go.mod`, `internal/devtools/policy` (solo el test de toolchain), `.github/`, `.golangci.yml`, `.editorconfig`, `.gitattributes`, `.gitignore`, `.gitleaksignore` | Diseñada en la sección 3. No se traen `setup`, `prepush` ni `binaries.json`. Nuevos: hook en shell, test del índice y de `POR-RELLENAR` |
+| 1 | Capa 1 | `Taskfile.yml`, `tools/go.mod`, `internal/devtools/policy` (solo el test de toolchain), `.github/`, `.golangci.yml`, `.editorconfig`, `.gitattributes`, `.gitignore` | **Hecha** en la change `quality-gate` (PR #2, 28-11-2026): `task check` y `task ci` en verde en macOS y en la CI (Linux), cada paso del gate forzado a fallar, hook probado. No se traen `setup`, `prepush` ni `binaries.json`. Nuevos: hook en shell, módulo de golangci-lint, test del índice, `AGENTS.md` y `CLAUDE.md` |
 | 2 | `platform/` | `internal/platform/{config,applog,server,db,pgtest,migrate}` | Pasa de `internal/` a `platform/`. Con `migrate` llegan los permisos del rol de la app (fase 2). Pendiente aparte: `MinConns` del pool de `/readyz` y `aborted: true` en el log de peticiones cortadas |
 | 3 | Contrato de la imagen | `Dockerfile`, `.dockerignore`, `docker-compose.yml`, `internal/devtools/contract`, spec `platform-image-contract` | Los tests apuntan a app-seed |
 | 4 | app-seed | `apps/demo` (fases 1 y 2) y la spec `demo-home` | Renombrar; revisar los textos ("Hola, Ada Demo") |
-| 5 | Docs y skills | `CLAUDE.md`, `.claude/rules/*`, `docs/soluciones.md`, `docs/runbooks/github.md`, `.claude/skills/go-modern`, `openspec/config.yaml`, spec `platform-quality-gate` | Se reparten en `AGENTS.md` y `docs/base/`; skill `iniciar-proyecto` |
+| 5 | Docs y skills | `CLAUDE.md`, `.claude/rules/*`, `docs/soluciones.md`, `docs/runbooks/github.md`, `.claude/skills/go-modern`, `openspec/config.yaml`, spec `platform-quality-gate` | Se reparten en `AGENTS.md` y `docs/base/`; skill `iniciar-proyecto` con las plantillas de `docs/proyecto/` y el test de `POR-RELLENAR` |
 | 6 | Skill `deploy-gcp` | `docs/despliegue/gcp-lab.md`, `deploy/lab/`, spec `platform-lab-deployment` | Conocimiento, no infraestructura. Las trampas del arranque del 27-11 están verificadas; el primer `apply` llegó a crear 25 de 39 recursos |
 | 7 | Cierre | — | Archivar `fde-platform` en GitHub |
 
 ## 5. Pendiente de verificar
 
 1. Que Claude Code sigue el enlace `.claude/skills → ../.agents/skills`. Si no, una tarea de `task` que copie.
-2. Que `CLAUDE.md` con `@AGENTS.md` carga bien: lo dice la doc oficial (code.claude.com/docs/en/memory, 28-11-2026). Comprobarlo con `/memory`.
+2. ~~Que `CLAUDE.md` con `@AGENTS.md` carga bien.~~ Resuelto el 28-11-2026: `/memory` muestra `AGENTS.md` cargado a través de `CLAUDE.md`.
 3. ~~Para qué herramientas genera comandos `openspec init`.~~ Resuelto el 28-11-2026: OpenSpec 2.1.1 instala las skills en `~/.claude/skills/` y `~/.agents/skills/` (usuario, no repo).
 4. No crear `GEMINI.md`, por la precedencia dudosa en Antigravity.
 5. Lo que leen pi y Antigravity (consultado el 28-11-2026): pi lee `AGENTS.md` (o `CLAUDE.md`) y las skills de `.agents/skills/`. Antigravity lee `AGENTS.md` o `GEMINI.md`, `.agents/rules/` y `.agents/skills/<nombre>/SKILL.md`.

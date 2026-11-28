@@ -24,13 +24,13 @@
 
 ## 5. CI
 
-- [ ] 5.1 Crear `.github/workflows/ci.yml` (D6) con las actions fijadas por SHA de 40 caracteres y su versión comentada, verificadas en el repo oficial de cada una. Verificar: la PR de esta change muestra el check en verde.
-- [ ] 5.2 Crear `.github/dependabot.yml` (gomod en los tres directorios y github-actions). Verificar: GitHub no muestra errores de configuración en *Insights → Dependency graph → Dependabot*.
-- [ ] 5.3 Comprobar los escenarios de "Gate de la CI": un commit de prueba en la rama de la PR con un fallo provoca el check en rojo, y se revierte. Verificar: el check pasa a rojo y luego a verde.
+- [x] 5.1 Crear `.github/workflows/ci.yml` (D6) con las actions fijadas por SHA de 40 caracteres y su versión comentada, verificadas en el repo oficial de cada una. Verificar: la PR de esta change muestra el check en verde.
+- [ ] 5.2 Crear `.github/dependabot.yml` (gomod en los tres directorios y github-actions). Verificar: GitHub no muestra errores de configuración en *Insights → Dependency graph → Dependabot*. Dependabot solo lee la configuración de la rama por defecto: se comprueba tras el merge.
+- [x] 5.3 Comprobar los escenarios de "Gate de la CI": un commit de prueba en la rama de la PR con un fallo provoca el check en rojo, y se revierte. Verificar: el check pasa a rojo y luego a verde.
 
 ## 6. Cierre
 
-- [ ] 6.1 Actualizar `docs/proyecto/decisiones.md`: lo aplicado en esta change (sección 4, pieza 1) y el resultado de los pendientes verificados. Verificar: `task check` en verde (el índice sigue completo).
+- [x] 6.1 Actualizar `docs/proyecto/decisiones.md`: lo aplicado en esta change (sección 4, pieza 1) y el resultado de los pendientes verificados. Verificar: `task check` en verde (el índice sigue completo).
 
 ## Workflow follow-up
 
