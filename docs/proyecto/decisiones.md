@@ -28,32 +28,40 @@ Traspaso desde `fde-platform`, escrito el 28-11-2026 al cerrar la conversación 
 | Piezas (el "Lego") | Tres niveles: **librería** (se importa: auth, auditoría) · **receta** (skill con diseño, specs, código de referencia y tests como checklist; se reconstruye adaptada en la otra app) · **conocimiento** (skill de trampas, como `deploy-gcp`). **Regla de los dos**: algo nace en la app que lo necesita y sube cuando lo necesita una segunda; la segunda app decide si es librería o receta. Las piezas de negocio, con más cautela. |
 | Multiagente | Pol trabaja con Claude Code, pi y Antigravity. Tres capas: **1** determinista (vale para todos) · **2** estándar (`AGENTS.md`, `.agents/skills/`, `docs/`, `openspec/`) · **3** adaptadores finos por herramienta. Una norma se escribe **una vez**, en la capa 2; la capa 3 solo apunta. |
 | Reglas por ruta de Claude | **No.** Lo más simple e igual para todos los agentes: el índice de `AGENTS.md`. |
-| OpenSpec | Se usa (es el flujo de pareja). **Solo se configura `openspec/config.yaml`**, que es su punto de extensión oficial. **Nunca se editan los ficheros que genera** (comandos y skills de `/opsx:*`): en `fde-platform` se hizo y fue un error. A valorar: que la CI falle si `openspec update` cambia algún fichero generado. |
+| OpenSpec | Se usa (es el flujo de pareja). **Solo se configura `openspec/config.yaml`**, que es su punto de extensión oficial. **Nunca se editan los ficheros que genera** (comandos y skills de `/opsx:*`): en `fde-platform` se hizo y fue un error. OpenSpec 2.1.1 instala las skills **en el usuario** (`~/.claude/skills/` y `~/.agents/skills/`), no en el repo: en el repo solo quedan `openspec/config.yaml`, `specs/` y `changes/` (comprobado tras `openspec init`, 28-11-2026). Por eso sobra el check de "ficheros generados intactos". |
+| Proporcionalidad | **La sobreingeniería no es solo de código**: también de arquitectura, infraestructura y seguridad. Sin renunciar a la disciplina ni a las buenas prácticas, cada solución se dimensiona según el contexto real del proyecto (usuarios, criticidad de los datos, presupuesto, quién lo mantiene). Ejemplo: una app interna de una pyme de 10 personas sin datos críticos quizá no necesita Entra ID con SSO y MFA. Menos es más, como el stack. Ese contexto se escribe en `docs/proyecto/objetivo.md` y es contra lo que se justifica cada añadido. |
+| Shell | **Se admite shell como pegamento corto** (unas pocas líneas que encadenan comandos); **Go cuando hay lógica** que merece tests o que debe comportarse igual en macOS y Linux. Sustituye a la prohibición de `.sh` de `fde-platform`, que entró como norma de estilo sin un fallo detrás (CLAUDE.md, 21-11-2026), obligó a rodeos (instalador de ~1.000 líneas, hook compilado en Go) y no protegía nada: solo miraba la extensión, y los comandos del `Taskfile` ya son shell. |
 | Docs del proyecto | `docs/proyecto/` con plantillas: `objetivo.md`, `arquitectura.md`, `infraestructura.md`, `decisiones.md` y `aprendizajes.md` (con columna "¿sube a go-root?"). En go-root se rellenan **para go-root mismo**. Skill **`iniciar-proyecto`**: cuestionario que las rellena al empezar. Un **test falla mientras quede `POR-RELLENAR`** en `docs/proyecto/`. |
 | Índice | `AGENTS.md` lleva una tabla *documento · para qué · léelo cuando…*. Un **test** falla si un `.md` de `docs/` no está en el índice o si el índice apunta a un fichero que no existe. |
 | Empaquetado | **Después.** No un agente propio: el bucle del agente lo mejoran otros cada semana. Sí, con el tiempo, una **CLI propia en Go** (`go-root new · sync · doctor · flow`) que lleve el flujo y el estándar al código y valga para todos los agentes. El binario nace con el dolor del segundo proyecto; los checks se diseñan desde ya como un paquete reutilizable. Plugin de Claude o paquete de pi: como mucho, envoltorios de las mismas skills. |
 
-## 3. Siguiente: el diseño de la capa 1 (primera sesión aquí)
+## 3. La capa 1 (diseñada el 28-11-2026, primera sesión aquí)
 
-Es la pieza central. Hay que diseñarla a fondo antes de rescatar nada. Primer listado:
+**Principio: cada comprobación llega con la pieza que le da algo que comprobar.** Una regla sin nada que vigilar pasa siempre y no demuestra nada.
 
-```
-task check     formato · lint · vet · tests · govulncheck · gitleaks ·
-               código generado al día · tests de política · E2E (chromedp)
-tests de       sin scripts de shell · versiones fijadas · Go = toolchain ·
-política       JS de terceros con checksum · índice de docs completo ·
-               sin POR-RELLENAR · (¿ficheros generados de OpenSpec intactos?)
-hook pre-push  nunca a main · task check antes de empujar
-CI             lo mismo + contrato contra la imagen real
-GitHub         protección de main (gratis en público) · PR obligatoria
-```
+| Pieza | Diseño |
+|---|---|
+| `task check` | formato · lint (golangci-lint, con govet) · tests · govulncheck · gitleaks · `go mod tidy -diff` de cada módulo. `task ci` = lo mismo con `-race` |
+| Herramientas | `tools/go.mod` con `task`, `gitleaks` y `govulncheck` (`go tool`). **golangci-lint también con `go tool`, en un módulo propio** (ver abajo) |
+| `task setup` | `git config core.hooksPath .githooks` |
+| Hook pre-push | `.githooks/pre-push`: unas líneas de shell que ejecutan `task check`. No vigila `main`: eso lo hace GitHub |
+| Tests de política | Go igual a `toolchain` (fallo real en `fde-platform`: `setup-go` instalaba la directiva `go` e ignoraba `toolchain`) · índice de docs completo |
+| CI | checkout → setup-go → `task ci`, solo lectura y sin secretos. Dependabot de gomod y actions |
+| GitHub (lo activa Pol, tras la primera CI en verde) | Protección de `main` (PR obligatoria, CI en verde, sin force push ni borrado) · *Require actions to be pinned to a full-length commit SHA* (sustituye al test de política: el repo lo admite, `sha_pinning_required` en la API, 28-11-2026) · CodeQL *default setup* |
 
-**Contra la sobreingeniería** (Pol la sufre con agentes; en `fde-platform` hubo `contractapp`, el proceso copiado en 4 sitios, un test que vigilaba texto de markdown y el laboratorio entero). El principio de minimalismo ya estaba escrito y no bastó. Hay que diseñarlo con la capa 1:
+**Llegan con su pieza**: integración y `db:up` (pieza 2) · Dockerfile por digest, Go del Dockerfile, contrato y Dependabot de docker (pieza 3) · sqlc y templ en `check:gen`, JS de terceros con checksum y E2E con chromedp (pieza 4) · test de `POR-RELLENAR`, con las plantillas de `docs/proyecto/` (pieza 5; hoy no tendría nada que vigilar) · `.gitleaksignore`, con el primer falso positivo.
 
-- **Directrices comprobables** en `AGENTS.md`, que el agente responde por escrito: "¿qué escenario falla si no añado esto?", "¿hay dos usos reales de esta abstracción?", "¿qué fallo ocurrido evita esta herramienta?".
+**Descartado**: prohibición de `.sh` y su test · instalador `setup` y `tools/binaries.json` · `prepush` en Go · test de actions por SHA (lo hace GitHub) · check de ficheros generados de OpenSpec · `tofu` e `infra:*` · **medidor de tamaño por PR**: no detecta la sobreingeniería de arquitectura, infraestructura o seguridad, que es la que importa; la defensa es la proporcionalidad contra `objetivo.md`.
+
+**golangci-lint con `go tool`** (decidido con Pol). Su documentación recomienda el binario y desaconseja `go tool`: *"We don't recommend using `go tool`"*, porque se compila con el Go local y son combinaciones que no prueban. Si se usa, pide *"a dedicated module"* (golangci-lint.run/docs/welcome/install/local, actualizada el 24-11-2026, consultada el 28-11-2026). Se elige igualmente: cero código propio frente al instalador de ~1.000 líneas, `go.sum` como checksum, Dependabot lo actualiza y se compila con nuestro Go (en `fde-platform`, el binario 2.15.0 traía Go 1.27.0 y 14 vulnerabilidades de la librería estándar). Si falla, se vuelve al binario con un fallo concreto que lo justifique.
+
+**Las reglas de política se copian** con la plantilla: no son librería hasta que exista el segundo proyecto (regla de los dos). Su consumidor real será la CLI. Se escriben como funciones puras (fichero de entrada, hallazgos de salida) para que moverlas sea mecánico.
+
+**Contra la sobreingeniería** (Pol la sufre con agentes; en `fde-platform` hubo `contractapp`, el proceso copiado en 4 sitios, un test que vigilaba texto de markdown y el laboratorio entero). El principio de minimalismo ya estaba escrito y no bastó:
+
+- **Directrices comprobables** en `AGENTS.md`, que el agente responde por escrito: "¿qué escenario falla si no añado esto?", "¿hay dos usos reales de esta abstracción?", "¿qué fallo ocurrido evita esta herramienta?", "¿qué riesgo del contexto de `objetivo.md` justifica esta pieza de arquitectura, infraestructura o seguridad?".
 - **En la ficha y la propuesta**: "lo mínimo que cumple los escenarios" y "lo descartado por excesivo".
 - **En cada revisión de fase**: "¿qué código se puede borrar sin que falle ningún escenario?". Todo código debe estar defendido por un escenario.
-- **Medido por la capa 1** en cada PR: líneas de producción frente al presupuesto, paquetes, dependencias y ficheros nuevos.
 - **Idea a valorar**: E2E de aceptación sacados de los escenarios que aprueba Pol, que el agente que implementa no puede modificar (el *holdout* de StrongDM).
 
 ## 4. Rescate desde fde-platform
@@ -64,19 +72,19 @@ GitHub         protección de main (gratis en público) · PR obligatoria
 
 | Orden | Pieza | Desde `fde-platform` | Notas |
 |---|---|---|---|
-| 1 | Capa 1 | `Taskfile.yml`, `tools/` (sin `tofu`), `internal/devtools/{setup,prepush,policy}`, `.github/`, `.golangci.yml`, `.editorconfig`, `.gitattributes`, `.gitignore`, `.gitleaksignore` | Primero se diseña (sección 3). Quitar `infra:*`; añadir el test del índice y el de `POR-RELLENAR` |
+| 1 | Capa 1 | `Taskfile.yml`, `tools/go.mod`, `internal/devtools/policy` (solo el test de toolchain), `.github/`, `.golangci.yml`, `.editorconfig`, `.gitattributes`, `.gitignore` | **Hecha** en la change `quality-gate` (PR #2, 28-11-2026): `task check` y `task ci` en verde en macOS y en la CI (Linux), cada paso del gate forzado a fallar, hook probado. No se traen `setup`, `prepush` ni `binaries.json`. Nuevos: hook en shell, módulo de golangci-lint, test del índice, `AGENTS.md` y `CLAUDE.md` |
 | 2 | `platform/` | `internal/platform/{config,applog,server,db,pgtest,migrate}` | Pasa de `internal/` a `platform/`. Con `migrate` llegan los permisos del rol de la app (fase 2). Pendiente aparte: `MinConns` del pool de `/readyz` y `aborted: true` en el log de peticiones cortadas |
 | 3 | Contrato de la imagen | `Dockerfile`, `.dockerignore`, `docker-compose.yml`, `internal/devtools/contract`, spec `platform-image-contract` | Los tests apuntan a app-seed |
 | 4 | app-seed | `apps/demo` (fases 1 y 2) y la spec `demo-home` | Renombrar; revisar los textos ("Hola, Ada Demo") |
-| 5 | Docs y skills | `CLAUDE.md`, `.claude/rules/*`, `docs/soluciones.md`, `docs/runbooks/github.md`, `.claude/skills/go-modern`, `openspec/config.yaml`, spec `platform-quality-gate` | Se reparten en `AGENTS.md` y `docs/base/`; skill `iniciar-proyecto` |
+| 5 | Docs y skills | `CLAUDE.md`, `.claude/rules/*`, `docs/soluciones.md`, `docs/runbooks/github.md`, `.claude/skills/go-modern`, `openspec/config.yaml`, spec `platform-quality-gate` | Se reparten en `AGENTS.md` y `docs/base/`; skill `iniciar-proyecto` con las plantillas de `docs/proyecto/` y el test de `POR-RELLENAR` |
 | 6 | Skill `deploy-gcp` | `docs/despliegue/gcp-lab.md`, `deploy/lab/`, spec `platform-lab-deployment` | Conocimiento, no infraestructura. Las trampas del arranque del 27-11 están verificadas; el primer `apply` llegó a crear 25 de 39 recursos |
 | 7 | Cierre | — | Archivar `fde-platform` en GitHub |
 
 ## 5. Pendiente de verificar
 
 1. Que Claude Code sigue el enlace `.claude/skills → ../.agents/skills`. Si no, una tarea de `task` que copie.
-2. Que `CLAUDE.md` con `@AGENTS.md` carga bien: lo dice la doc oficial (code.claude.com/docs/en/memory, 28-11-2026). Comprobarlo con `/memory`.
-3. Para qué herramientas genera comandos `openspec init`.
+2. ~~Que `CLAUDE.md` con `@AGENTS.md` carga bien.~~ Resuelto el 28-11-2026: `/memory` muestra `AGENTS.md` cargado a través de `CLAUDE.md`.
+3. ~~Para qué herramientas genera comandos `openspec init`.~~ Resuelto el 28-11-2026: OpenSpec 2.1.1 instala las skills en `~/.claude/skills/` y `~/.agents/skills/` (usuario, no repo).
 4. No crear `GEMINI.md`, por la precedencia dudosa en Antigravity.
 5. Lo que leen pi y Antigravity (consultado el 28-11-2026): pi lee `AGENTS.md` (o `CLAUDE.md`) y las skills de `.agents/skills/`. Antigravity lee `AGENTS.md` o `GEMINI.md`, `.agents/rules/` y `.agents/skills/<nombre>/SKILL.md`.
 

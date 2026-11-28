@@ -1,0 +1,21 @@
+# Sistema
+.DS_Store
+
+# Binarios y salidas
+/bin/
+/tmp/
+*.test
+*.out
+coverage.*
+
+# Secretos: nunca en git
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*credentials*.json
+*service-account*.json
+
+# Claude Code: ajustes personales
+.claude/settings.local.json
