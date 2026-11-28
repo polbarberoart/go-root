@@ -208,7 +208,7 @@ func TestAppRoleVersionTableReadOnly(t *testing.T) {
 // antes de los GRANT, y dos GRANT simultáneos sobre las mismas tablas
 // pueden chocar con "tuple concurrently updated" (auditoría externa del
 // 28-11-2026, hallazgo 3).
-// Escenario: image-contract › Un solo migrate a la vez › Concurrencia
+// Escenario: image-contract › Permisos del rol de la app tras migrate › Concesión concurrente
 func TestAppRoleConcurrentGrants(t *testing.T) {
 	role, _ := newAppRole(t)
 	dbURL := pgtest.New(t)

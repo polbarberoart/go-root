@@ -15,6 +15,13 @@ const redacted = "[REDACTED]"
 // campo no exportado de otro struct, fmt no puede llamar a sus métodos y
 // recorre sus campos por reflexión; de una función solo imprime la
 // dirección (auditoría externa del 28-11-2026, hallazgo 1).
+//
+// Por eso Secret no admite == y reflect.DeepEqual nunca da iguales dos
+// Secret: un test compara lo que devuelve Reveal. Un puntero a un struct
+// con el string sí se podría comparar, pero filtra: fmt imprime lo
+// apuntado con los verbos que no encajan con el tipo (%s, %q, %t…;
+// comprobado con TestSecretNeverPrinted, revisión de código del
+// 28-11-2026).
 type Secret struct {
 	reveal func() string
 }

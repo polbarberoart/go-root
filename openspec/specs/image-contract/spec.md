@@ -218,6 +218,10 @@ Si la configuración nombra el rol de la app, `migrate` MUST, tras aplicar las m
 - **WHEN** se ejecuta `migrate` sin rol de la app configurado
 - **THEN** aplica las migraciones y no concede permisos a nadie
 
+#### Scenario: Concesión concurrente
+- **WHEN** varios `migrate` con rol de la app se ejecutan a la vez sobre una BD al día
+- **THEN** todos terminan con código cero
+
 #### Scenario: Rol con DDL indirecto
 - **WHEN** el rol de la app pertenece al rol de migrate o al propietario de una tabla de la app, o él o cualquier rol del que es miembro (aunque no herede sus permisos) es superusuario, tiene `CREATEDB` o `CREATEROLE`, es un rol interno de Postgres (`pg_*`) o tiene `CREATE` en el esquema `public` o en la BD
 - **THEN** `migrate` sale con código distinto de cero sin conceder nada, y el error nombra la variable de configuración, nunca el rol
