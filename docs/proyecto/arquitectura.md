@@ -16,4 +16,4 @@
 
 ## Excepciones a la base
 
-*¿En qué se aparta el proyecto de `AGENTS.md` o de `docs/base/`, y por qué?*
+*¿En qué se aparta el proyecto entero de `AGENTS.md` o de `docs/base/`, y por qué? Las excepciones de una sola app se justifican en el design de su change; aquí, como mucho, un enlace a ese design.*

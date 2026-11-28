@@ -12,7 +12,7 @@ Todo `.md` de `docs/` está aquí; lo comprueba `TestRepoDocsIndexComplete`.
 
 | Documento | Para qué | Léelo cuando… |
 |---|---|---|
-| [docs/base/decisiones.md](docs/base/decisiones.md) | Registro de decisiones de la base go-root: qué se decidió, por qué y qué está abierto | propongas un cambio a la base o dudes del porqué de una norma |
+| [docs/base/decisiones.md](docs/base/decisiones.md) | Registro de decisiones de la base go-root: qué se decidió, por qué y qué está abierto | propongas un cambio a la base, dudes del porqué de una norma o vayas a decidir algo de sus decisiones abiertas (importes, sesiones, auth, gráficos, IA…) |
 | [docs/proyecto/objetivo.md](docs/proyecto/objetivo.md) | Contexto del proyecto: problema, usuarios, datos, presupuesto, quién lo mantiene | empieces una sesión y antes de proponer cualquier añadido: contra él se justifica |
 | [docs/proyecto/arquitectura.md](docs/proyecto/arquitectura.md) | Apps del proyecto, integraciones, identidad y excepciones a la base | diseñes una app, una integración o algo que toque identidad o roles |
 | [docs/proyecto/infraestructura.md](docs/proyecto/infraestructura.md) | Nube, entornos, despliegue, secretos, avisos y copias del proyecto | toques el despliegue, los secretos o algo que dependa de dónde corre la app |
@@ -53,7 +53,7 @@ La sobreingeniería no es solo de código: también de arquitectura, infraestruc
 - ¿Qué fallo ocurrido evita esta herramienta o este proceso?
 - ¿Qué riesgo del contexto del proyecto justifica esta pieza de arquitectura, infraestructura o seguridad?
 
-El contexto del proyecto está en `docs/proyecto/objetivo.md`; en go-root, que no es un proyecto, en `docs/base/decisiones.md`, sección 1. Si es una plantilla sin rellenar, se rellena antes con la skill `iniciar-proyecto`.
+El contexto del proyecto está en `docs/proyecto/objetivo.md`; en go-root, que no es un proyecto, en `docs/base/decisiones.md`, sección 1. En un proyecto, si `objetivo.md` sigue siendo una plantilla sin rellenar, se rellena antes con la skill `iniciar-proyecto`; en go-root no se rellenan.
 
 En cada revisión: ¿qué código se puede borrar sin que falle ningún escenario? Todo código debe estar defendido por un escenario.
 
@@ -70,7 +70,7 @@ En cada revisión: ¿qué código se puede borrar sin que falle ningún escenari
 ## Arquitectura
 
 - **Cada app agrupa su `cmd/` y su `internal/` en `apps/<app>/`**, para que el compilador impida que una app importe otra. Es una variación deliberada de go.dev/doc/modules/layout: **no se normaliza a un `cmd/` raíz.**
-- **`platform/` nunca importa `apps/`** (depguard) ni contiene nada propio de una app. Una pieza nace en la app que la necesita y sube a `platform/` cuando la necesita una segunda (regla de los dos, `decisiones.md`). Cada app tiene su BD.
+- **`platform/` nunca importa `apps/`** (depguard) ni contiene nada propio de una app. Una pieza nace en la app que la necesita y sube a `platform/` cuando la necesita una segunda (regla de los dos, `docs/base/decisiones.md`, fila "Piezas"). Cada app tiene su BD.
 - **Organización por funcionalidad, no por capas.**
   - Los handlers llaman directamente a las queries de sqlc.
   - La lógica de negocio no trivial va en funciones puras dentro del paquete de la funcionalidad, que se prueban sin HTTP ni BD.

@@ -102,10 +102,10 @@ Vienen de `docs/soluciones.md` de `fde-platform` (`e05c563`); solo las que afect
 | 4 | Contrato de la imagen | `Dockerfile`, `.dockerignore`, `internal/devtools/contract` | **Hecha** (change `image-contract-docker`), con el alcance reducido: un solo test contra el contenedor (~210 líneas en vez de ~880), solo lo que no cubren los tests de `platform/` |
 | 5a | Normas | `CLAUDE.md`, `.claude/rules/*`, `docs/soluciones.md`, `docs/runbooks/github.md`, `openspec/config.yaml` | **Hecha** (change `base-norms`): `AGENTS.md`, `docs/base/`, revisión de código antes de cada PR, `openspec/config.yaml` y hallazgo 8. No se traen `go-modern` (lo cubre `modernize`), `.claude/settings.json` ni el runbook. Las vulnerabilidades de `tools/go.mod` que encontró la primera revisión mensual, en `fix/tools-vulns` |
 | 5b | Docs del proyecto | — | **Hecha** (change `project-docs`): plantillas de `docs/proyecto/`, skill `iniciar-proyecto` y este registro movido a `docs/base/`. Sin test de `POR-RELLENAR` |
-| 6 | Skill `deploy-gcp` | `docs/despliegue/gcp-lab.md`, `deploy/lab/`, spec `platform-lab-deployment` | Conocimiento, no infraestructura. Las trampas del arranque del 27-11 están verificadas; el primer `apply` llegó a crear 25 de 39 recursos |
+| 6 | Skill `deploy-gcp` | `docs/despliegue/gcp-lab.md`, `deploy/lab/`, spec `platform-lab-deployment` | Conocimiento, no infraestructura. Incluye la monitorización y las premisas de despliegue de `fde-platform` (`.claude/rules/despliegue.md` y "Monitorización" de `docs/soluciones.md`, `e05c563`), que no entraron en la 5a. Las trampas del arranque del 27-11 están verificadas; el primer `apply` llegó a crear 25 de 39 recursos |
 | 7 | Cierre | — | Auditoría externa (sección 2) y archivar `fde-platform` en GitHub |
 
-**Siguiente: la pieza 6** (skill `deploy-gcp`). El detalle de cada pieza hecha está en su change, en `openspec/changes/archive/`.
+**Siguiente: la pieza 6** (skill `deploy-gcp`). El detalle de cada pieza hecha está en su change (en `openspec/changes/archive/` una vez archivada).
 
 ## 5. Pendiente de verificar
 

@@ -11,9 +11,9 @@ En go-root no se usa: allí son plantillas, y su contexto está en `docs/base/de
 
 ## Pasos
 
-1. **¿Es un inicio o una actualización?**
-   - **Inicio**: si `docs/proyecto/objetivo.md` sigue con sus preguntas en cursiva. Se recorre todo.
-   - **Actualización**: pregunta qué ha cambiado y toca solo las secciones afectadas. Lee antes el documento entero, para no contradecir lo que ya dice.
+1. **Qué falta y qué ha cambiado**, documento a documento y sección a sección:
+   - **Toda sección que conserve su pregunta en cursiva** está por rellenar: se pregunta, aunque otros documentos ya estén completos (una sesión anterior pudo quedarse a medias).
+   - **En las secciones ya rellenas**, pregunta a Pol qué ha cambiado y toca solo lo afectado. Lee antes el documento entero, para no contradecir lo que ya dice.
 
 2. **Pregunta por bloques**, con pocas preguntas cada vez, en este orden:
    1. `objetivo.md`, que condiciona todo lo demás;
@@ -25,11 +25,11 @@ En go-root no se usa: allí son plantillas, y su contexto está en `docs/base/de
 3. **Escribe solo lo que Pol responde**, en frases cortas y concretas, sustituyendo la pregunta en cursiva.
    - Lo que todavía no se sabe queda como **"Pendiente: <qué falta> (decide: <quién>)"**.
    - **Nunca inventes ni rellenes por defecto.** Una respuesta supuesta es peor que un pendiente, porque luego se justifica algo contra ella.
-   - No propongas tecnología aquí: este documento describe el contexto, no la solución.
+   - Las secciones que nombran tecnología (proveedor de identidad, nube, región) recogen **lo que Pol ya ha decidido o lo que impone el cliente**. Si aún no está decidido, queda como pendiente. Si Pol pide opciones, se proponen aplicando las preguntas de "Proporcionalidad" de `AGENTS.md`, y la elegida se anota como decisión.
 
 4. **Al terminar:**
-   - Cada decisión que haya salido va a `docs/proyecto/decisiones.md`, con fecha y motivo.
+   - Cada decisión que haya salido va a `docs/proyecto/decisiones.md`, con las cuatro columnas: fecha, decisión, por qué y alternativas descartadas.
    - Si algo del contexto choca con una norma de `AGENTS.md` o de `docs/base/` (otro proveedor de identidad, otra base de datos, un requisito de seguridad mayor), **señálaselo a Pol**:
-     - si es solo de este proyecto, se anota como excepción en `arquitectura.md`, con su motivo;
+     - si afecta a todo el proyecto, se anota como excepción en `arquitectura.md`, con su motivo (las de una sola app van en el design de su change);
      - si puede servir a otros, se anota en `aprendizajes.md` con "¿Sube a go-root?: pendiente".
    - Resume a Pol qué ha quedado escrito y qué queda pendiente.
