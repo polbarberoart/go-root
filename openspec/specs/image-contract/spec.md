@@ -30,6 +30,14 @@ Ningún error, log ni salida de la app MUST contener el valor de una variable de
 - **WHEN** un valor secreto de la configuración se formatea con cualquier verbo de `fmt` (`%v`, `%+v`, `%#v`, `%s`, `%q`, `%d`, `%x`, `%t`…), se registra con `slog` o se serializa a JSON
 - **THEN** la salida es `[REDACTED]` (o su codificación en ese verbo) y nunca contiene el valor
 
+### Requirement: Subcomandos explícitos
+
+La imagen MUST arrancar solo con un subcomando conocido (`serve` o `migrate`), sin argumentos adicionales. Con cualquier otro argumento, MUST terminar con código distinto de cero y mostrar los subcomandos admitidos, sin leer la configuración.
+
+#### Scenario: Subcomando desconocido
+- **WHEN** la imagen arranca sin subcomando, con uno desconocido o con argumentos de más
+- **THEN** termina con código distinto de cero y la salida nombra `serve` y `migrate`
+
 ### Requirement: Escucha en PORT
 
 `serve` MUST escuchar HTTP en todas las interfaces en el puerto de la variable `PORT`.

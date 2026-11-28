@@ -8,6 +8,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"log/slog"
@@ -91,7 +92,14 @@ func loadConfig(e *config.Env) (appConfig, error) {
 		shutdownTimeout: e.Duration("SHUTDOWN_TIMEOUT", 7*time.Second),
 	}
 	level := e.OneOf("LOG_LEVEL", "info", applog.Levels...)
-	if err := e.Err(); err != nil {
+	// La sintaxis de DATABASE_URL se valida aquí para nombrarla junto al
+	// resto de variables mal (auditoría externa del 28-11-2026, hallazgo
+	// 15). db.ParseConfig nunca devuelve el valor ni el error de pgx.
+	var urlErr error
+	if c.databaseURL.Reveal() != "" {
+		_, urlErr = db.ParseConfig(c.databaseURL)
+	}
+	if err := errors.Join(e.Err(), urlErr); err != nil {
 		return appConfig{}, err
 	}
 	var err error
