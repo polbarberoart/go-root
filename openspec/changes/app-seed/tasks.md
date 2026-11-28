@@ -7,7 +7,7 @@
 
 ## 2. Dependencias y herramientas
 
-- [ ] 2.1 Comprobar que el `go.mod` de templ v0.3.1100 no exige un Go mayor que 1.27.4. Añadir templ (`require` y `tool`) y x/net v0.62.0 al `go.mod` raíz, y sqlc v1.31.1 como `tool` en `tools/go.mod` (D5). Verificar: `go tool templ version` y `go -C tools tool sqlc version` dan las versiones fijadas, y `task check:gen` no da salida.
+- [x] 2.1 Comprobar que el `go.mod` de templ v0.3.1100 no exige un Go mayor que 1.27.4. Añadir templ (`require` y `tool`) y x/net v0.62.0 al `go.mod` raíz, y sqlc v1.31.1 como `tool` en `tools/go.mod` (D5). Verificar: `go tool templ version` y `go -C tools tool sqlc version` dan las versiones fijadas, y `task check:gen` no da salida.
 
 ## 3. App: migraciones y consultas
 
