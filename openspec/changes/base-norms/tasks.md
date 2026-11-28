@@ -18,7 +18,7 @@
 
 ## 4. `openspec/config.yaml`
 
-- [ ] 4.1 Escribir `context` y `rules` según D5. Verificar: `openspec instructions proposal --change base-norms --json` devuelve el `context` y las `rules` nuevas, y `openspec validate base-norms` pasa.
+- [x] 4.1 Escribir `context` y `rules` según D5. Verificar: `openspec instructions proposal --change base-norms --json` devuelve el `context` y las `rules` nuevas, y `openspec validate base-norms` pasa.
 
 ## 5. Hallazgo 8
 

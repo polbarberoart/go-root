@@ -1,32 +1,39 @@
 schema: spec-driven
 
-# Project context (optional)
-# Add only constraints that should guide OpenSpec artifacts and workflows.
-# Include constraints an agent cannot infer by reading the code.
-# Keep general project documentation and discoverable codebase facts out.
-# Example:
-#   context: |
-#     Designs and tasks must cover Windows, macOS, and Linux
-#     Write all artifacts in Spanish
+context: |
+  go-root es la base agnóstica de Pol (FDE independiente) para desarrollar apps
+  con Go, templ, htmx y PostgreSQL trabajando con agentes: código común en
+  platform/, app plantilla en apps/app-seed, gate de calidad y contrato de la
+  imagen. Es desplegable, no desplegada: la infraestructura es de cada proyecto.
+  Repo público: nada de clientes.
 
-# Per-artifact rules (optional)
-# Add custom rules for specific artifacts.
-# Example:
-#   rules:
-#     proposal:
-#       - Keep proposals under 500 words
-#       - Always state what is out of scope
-#     tasks:
-#       - Break tasks into chunks of max 2 hours
+  Antes de redactar un artefacto, lee AGENTS.md y los documentos de docs/base/
+  que su índice indique para el tema. Si algo choca con AGENTS.md, manda
+  AGENTS.md.
 
-# Per-operation guidance (optional)
-# Add advisory guidance for how apply and archive work should be conducted.
-# This is separate from artifact rules above.
-# Example:
-#   operations:
-#     apply:
-#       guidance:
-#         - Keep test summaries concise
-#     archive:
-#       guidance:
-#         - Summarize the archive outcome before finishing
+  Idioma: los artefactos se escriben en español. Los encabezados estructurales
+  de OpenSpec y las palabras normativas (MUST) van en inglés, porque el
+  validador los necesita.
+
+  Nombres de changes y capabilities: kebab-case y en inglés, sin prefijo
+  (quality-gate, image-contract, app-home).
+
+rules:
+  proposal:
+    - 'Una change, una fase con valor propio. Si da alguna señal de tamaño de AGENTS.md ("Proceso", "Tamaño": más de 10 deltas de spec, más de ~400 líneas de código de producción o un paquete nuevo en platform/), propón partirla en varias changes antes de redactar los artefactos; si Pol decide no partirla, justifícalo en la proposal.'
+    - Nunca propongas alternativas; se decide una.
+    - 'Incluye "Lo mínimo que cumple los escenarios" y "Descartado por excesivo", con las preguntas de "Proporcionalidad" de AGENTS.md respondidas.'
+    - Incluye una sección "Fuera de alcance".
+    - Indica explícitamente si toca rutas, autorización, datos que llegan al navegador, esquema de BD, dependencias nuevas o infraestructura.
+  specs:
+    - Describe comportamiento observable, no implementación.
+    - Todo lo protegido lleva un escenario del rol que no tiene permiso.
+  design:
+    - Cada decisión lleva las alternativas descartadas y su fuente oficial con fecha.
+    - Si se copia o adapta código o documentos de otro sitio, una tabla con el origen de cada fichero.
+    - Incluye una sección Seguridad, revisada contra docs/base/seguridad.md, cuando la proposal indique rutas, autorización, datos al navegador, esquema, dependencias nuevas o infraestructura.
+  tasks:
+    - Tareas pequeñas y verificables por una herramienta.
+    - "En cada fase, este orden: migración → queries → test que falla → código → task check."
+    - Cada regla de autorización lleva un test del caso permitido y otro del denegado, comprobado por mutación (se quita la regla y el test debe fallar).
+    - 'El último grupo se llama siempre "Cierre" y lleva, en este orden: comprobar con git grep que cada escenario añadido o modificado del delta tiene su comentario // Escenario: en un test (o anotar "sin test" y el motivo); revisión de código del diff completo contra main (AGENTS.md, "Proceso": /code-review en Claude Code, la skill revisar-codigo en pi y Antigravity), corrigiendo lo real con el test en rojo primero o anotando la decisión; y task ci en verde con la PR y su CI en verde.'
