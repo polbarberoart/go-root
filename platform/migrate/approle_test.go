@@ -10,6 +10,7 @@ import (
 	"log/slog"
 	"net/url"
 	"strings"
+	"sync"
 	"testing"
 	"testing/fstest"
 
@@ -200,6 +201,30 @@ func TestAppRoleVersionTableReadOnly(t *testing.T) {
 	logger := slog.New(slog.NewJSONHandler(&bytes.Buffer{}, nil))
 	if err := db.CheckSchema(ctx, pool, itemsMigrations(), logger); err != nil {
 		t.Errorf("CheckSchema con el rol de la app: %v", err)
+	}
+}
+
+// Varios migrate a la vez sobre una BD al día: goose suelta su cerrojo
+// antes de los GRANT, y dos GRANT simultáneos sobre las mismas tablas
+// pueden chocar con "tuple concurrently updated" (auditoría externa del
+// 28-11-2026, hallazgo 3).
+// Escenario: image-contract › Un solo migrate a la vez › Concurrencia
+func TestAppRoleConcurrentGrants(t *testing.T) {
+	role, _ := newAppRole(t)
+	dbURL := pgtest.New(t)
+	if err := upWithRole(t, dbURL, itemsMigrations(), role); err != nil {
+		t.Fatalf("migrate inicial: %v", err)
+	}
+	errs := make([]error, 8)
+	var wg sync.WaitGroup
+	for i := range errs {
+		wg.Go(func() { errs[i] = upWithRole(t, dbURL, itemsMigrations(), role) })
+	}
+	wg.Wait()
+	for i, err := range errs {
+		if err != nil {
+			t.Errorf("migrate concurrente %d: %v", i, err)
+		}
 	}
 }
 

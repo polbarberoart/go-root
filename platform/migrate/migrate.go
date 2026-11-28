@@ -95,6 +95,16 @@ func grantAppRole(ctx context.Context, sqlDB *sql.DB, appRole string) (err error
 		}
 	}()
 
+	// goose suelta su cerrojo de sesión al terminar Up, y no lo toma si no
+	// hay migraciones pendientes: dos migrate a la vez llegarían aquí juntos
+	// y sus GRANT chocarían ("tuple concurrently updated", SQLSTATE XX000).
+	// El mismo id que goose: tampoco coinciden con otro migrate que esté
+	// migrando. Se suelta solo al terminar la transacción (auditoría externa
+	// del 28-11-2026, hallazgo 3).
+	if _, err := tx.ExecContext(ctx, "SELECT pg_advisory_xact_lock($1)", lock.DefaultLockID); err != nil {
+		return fmt.Errorf("permisos de DATABASE_APP_ROLE: cerrojo: %w", err)
+	}
+
 	if err := checkAppRole(ctx, tx, appRole); err != nil {
 		return err
 	}
