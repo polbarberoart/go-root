@@ -13,7 +13,7 @@
 
 ## 3. Revisión de código y skills
 
-- [ ] 3.1 Escribir `.agents/skills/revisar-codigo/SKILL.md` (D3) y la norma de revisión antes de cada PR en "Proceso" de `AGENTS.md`. Verificar: el frontmatter tiene `name: revisar-codigo` (igual que la carpeta) y `description`.
+- [x] 3.1 Escribir `.agents/skills/revisar-codigo/SKILL.md` (D3) y la norma de revisión antes de cada PR en "Proceso" de `AGENTS.md`. Verificar: el frontmatter tiene `name: revisar-codigo` (igual que la carpeta) y `description`.
 - [ ] 3.2 Crear el enlace `.claude/skills` → `../.agents/skills` (D4). Verificar: `git ls-files -s .claude/skills` da modo `120000`. En una sesión nueva de Claude Code, `revisar-codigo` aparece entre las skills del proyecto (lo confirma Pol). Si no aparece, parar y consultar a Pol.
 
 ## 4. `openspec/config.yaml`
