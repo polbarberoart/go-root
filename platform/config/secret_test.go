@@ -2,6 +2,7 @@ package config_test
 
 import (
 	"bytes"
+	"encoding/hex"
 	"encoding/json/v2"
 	"fmt"
 	"log/slog"
@@ -19,15 +20,13 @@ func TestSecretNeverPrinted(t *testing.T) {
 	s := config.NewSecret("postgres://app:" + password + "@db/app")
 	wrapper := struct{ DB config.Secret }{DB: s}
 
-	outputs := map[string]string{
-		"%v":         fmt.Sprintf("%v", s),
-		"%+v":        fmt.Sprintf("%+v", s),
-		"%q":         fmt.Sprintf("%q", s),
-		"%#v":        fmt.Sprintf("%#v", s),
-		"%x":         fmt.Sprintf("%x", s),
-		"%v struct":  fmt.Sprintf("%v", wrapper),
-		"%+v struct": fmt.Sprintf("%+v", wrapper),
-		"%#v struct": fmt.Sprintf("%#v", wrapper),
+	// Escenario: image-contract › Errores sin valores de configuración › Secreto con cualquier formato
+	// Con los verbos que no pasan por String(), fmt imprime los campos del
+	// struct (revisión de código del 28-11-2026: %d daba el valor).
+	outputs := map[string]string{}
+	for _, verb := range []string{"%v", "%+v", "%#v", "%s", "%q", "%x", "%X", "%d", "%t", "%o", "%b", "%c", "%U", "%e"} {
+		outputs[verb] = fmt.Sprintf(verb, s)
+		outputs[verb+" struct"] = fmt.Sprintf(verb, wrapper)
 	}
 
 	var logBuf bytes.Buffer
@@ -41,9 +40,13 @@ func TestSecretNeverPrinted(t *testing.T) {
 	}
 	outputs["json"] = string(j)
 
+	// También codificado: %x y %X darían el secreto en hexadecimal.
+	encodings := []string{password, hex.EncodeToString([]byte(password)), strings.ToUpper(hex.EncodeToString([]byte(password)))}
 	for via, out := range outputs {
-		if strings.Contains(out, password) {
-			t.Errorf("%s filtra el secreto: %s", via, out)
+		for _, enc := range encodings {
+			if strings.Contains(out, enc) {
+				t.Errorf("%s filtra el secreto: %s", via, out)
+			}
 		}
 	}
 	if !strings.Contains(outputs["slog"], "[REDACTED]") {

@@ -124,20 +124,25 @@ func grantAppRole(ctx context.Context, sqlDB *sql.DB, appRole string) (err error
 	return nil
 }
 
-// checkAppRole rechaza un rol que no existe o que ya tiene DDL o más: el
-// usuario de migrate (el REVOKE le quitaría la escritura en la tabla de
-// versiones), un superusuario, un rol interno de Postgres (pg_*) o el
-// propietario de alguna tabla de public. "public" no está en pg_roles, así
-// que también se rechaza: citado, un GRANT lo trataría como PUBLIC. Los
-// errores nombran la variable, nunca el rol.
+// checkAppRole rechaza un rol que no existe o que ya tiene DDL o más, también
+// de forma indirecta: el usuario de migrate o un miembro suyo (el REVOKE le
+// quitaría la escritura en la tabla de versiones), un superusuario, un rol
+// interno de Postgres (pg_*), el propietario de alguna tabla de public o un
+// miembro suyo, y un rol con CREATE en el esquema public o en la BD. Miembro
+// con MEMBER y no USAGE: aunque no herede los permisos, puede hacer SET ROLE.
+// "public" no está en pg_roles, así que también se rechaza: citado, un GRANT
+// lo trataría como PUBLIC. Los errores nombran la variable, nunca el rol.
 func checkAppRole(ctx context.Context, tx *sql.Tx, appRole string) error {
-	var isCurrent, isSuper, isInternal, ownsTables bool
+	var isCurrent, isSuper, memberOfCurrent, isInternal, ownsTables, createInPublic, createInDB bool
 	err := tx.QueryRowContext(ctx, `
 		SELECT r.rolname = current_user,
 		       r.rolsuper,
+		       pg_has_role(r.oid, current_user, 'MEMBER'),
 		       r.rolname LIKE 'pg\_%',
-		       EXISTS (SELECT 1 FROM pg_tables t WHERE t.schemaname = 'public' AND t.tableowner = r.rolname)
-		FROM pg_roles r WHERE r.rolname = $1`, appRole).Scan(&isCurrent, &isSuper, &isInternal, &ownsTables)
+		       EXISTS (SELECT 1 FROM pg_tables t WHERE t.schemaname = 'public' AND pg_has_role(r.oid, t.tableowner, 'MEMBER')),
+		       has_schema_privilege(r.oid, 'public', 'CREATE'),
+		       has_database_privilege(r.oid, current_database(), 'CREATE')
+		FROM pg_roles r WHERE r.rolname = $1`, appRole).Scan(&isCurrent, &isSuper, &memberOfCurrent, &isInternal, &ownsTables, &createInPublic, &createInDB)
 	switch {
 	case errors.Is(err, sql.ErrNoRows):
 		return errors.New("DATABASE_APP_ROLE: el rol no existe en la BD")
@@ -145,12 +150,20 @@ func checkAppRole(ctx context.Context, tx *sql.Tx, appRole string) error {
 		return fmt.Errorf("permisos de DATABASE_APP_ROLE: comprobar el rol: %w", err)
 	case isCurrent:
 		return errors.New("DATABASE_APP_ROLE: no puede ser el usuario de migrate")
+	// Superusuario antes que las comprobaciones indirectas: pg_has_role y
+	// has_*_privilege son ciertos siempre para un superusuario.
 	case isSuper:
 		return errors.New("DATABASE_APP_ROLE: no puede ser superusuario")
+	case memberOfCurrent:
+		return errors.New("DATABASE_APP_ROLE: no puede ser miembro del usuario de migrate")
 	case isInternal:
 		return errors.New("DATABASE_APP_ROLE: no puede ser un rol interno de Postgres")
 	case ownsTables:
-		return errors.New("DATABASE_APP_ROLE: no puede ser propietario de tablas de la app")
+		return errors.New("DATABASE_APP_ROLE: no puede ser propietario de tablas de la app ni miembro de su propietario")
+	case createInPublic:
+		return errors.New("DATABASE_APP_ROLE: no puede crear objetos en el esquema public (en PostgreSQL 14 o anterior, revoca CREATE en public a PUBLIC)")
+	case createInDB:
+		return errors.New("DATABASE_APP_ROLE: no puede crear esquemas en la BD")
 	}
 	return nil
 }

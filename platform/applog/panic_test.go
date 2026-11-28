@@ -101,3 +101,21 @@ func TestAbortHandlerIsNotAnError(t *testing.T) {
 		t.Errorf("aborted = %#v, quiero true: sin él, un corte se lee como un 200 normal", r[0]["aborted"])
 	}
 }
+
+// Un corte antes de escribir nada no envía ninguna respuesta: el log no
+// puede decir 200. Hallazgo 5 de /code-review del 28-11-2026
+// (platform-review-fixes).
+func TestAbortBeforeWritingLogsNoStatus(t *testing.T) {
+	// Escenario: image-contract › Log de cada petición › Corte antes de enviar nada
+	h := func(http.ResponseWriter, *http.Request) {
+		panic(http.ErrAbortHandler)
+	}
+	lns, _, _ := servePanic(t, h, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/p", nil))
+	r := byMsg(lns, "request")
+	if len(r) != 1 {
+		t.Fatalf("líneas request = %d, quiero 1", len(r))
+	}
+	if r[0]["status"] != float64(0) || r[0]["aborted"] != true {
+		t.Errorf("status = %v, aborted = %v; quiero 0 (no hubo respuesta) y true", r[0]["status"], r[0]["aborted"])
+	}
+}

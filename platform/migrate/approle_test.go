@@ -299,6 +299,70 @@ func TestAppRoleWithPrivilegesRejected(t *testing.T) {
 	}
 }
 
+// El DDL también llega de forma indirecta: siendo miembro de un rol que lo
+// tiene (puede hacer SET ROLE) o con CREATE en el esquema public o en la BD.
+// Hallazgo 2 de /code-review del 28-11-2026 (platform-review-fixes).
+// Escenario: image-contract › Permisos del rol de la app tras migrate › Rol con DDL indirecto
+func TestAppRoleWithIndirectDDLRejected(t *testing.T) {
+	ownerRole, _ := newAppRole(t)
+	memberOfMigrate, _ := newAppRole(t)
+	memberOfOwner, _ := newAppRole(t)
+	createInPublic, _ := newAppRole(t)
+	createInDB, _ := newAppRole(t)
+	dbURL := pgtest.New(t)
+
+	u, err := url.Parse(dbURL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	migrateUser := u.User.Username()
+	dbName := strings.TrimPrefix(u.Path, "/")
+
+	if err := upWithRole(t, dbURL, itemsMigrations(), ""); err != nil {
+		t.Fatalf("migrate inicial: %v", err)
+	}
+	id := func(s string) string { return pgx.Identifier{s}.Sanitize() }
+	adminExec(t, dbURL, "ALTER TABLE tags OWNER TO "+id(ownerRole))
+	adminExec(t, dbURL, "GRANT "+id(migrateUser)+" TO "+id(memberOfMigrate))
+	adminExec(t, dbURL, "GRANT "+id(ownerRole)+" TO "+id(memberOfOwner))
+	adminExec(t, dbURL, "GRANT CREATE ON SCHEMA public TO "+id(createInPublic))
+	adminExec(t, dbURL, "GRANT CREATE ON DATABASE "+id(dbName)+" TO "+id(createInDB))
+
+	for _, tc := range []struct{ name, role, want string }{
+		{"miembro del usuario de migrate", memberOfMigrate, "miembro del usuario de migrate"},
+		{"miembro del propietario de una tabla", memberOfOwner, "propietario"},
+		{"CREATE en el esquema public", createInPublic, "esquema public"},
+		{"CREATE en la BD", createInDB, "crear esquemas"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			err := upWithRole(t, dbURL, itemsMigrations(), tc.role)
+			if err == nil {
+				t.Fatal("migrate lo aceptó; se esperaba un error")
+			}
+			if !strings.Contains(err.Error(), "DATABASE_APP_ROLE") || !strings.Contains(err.Error(), tc.want) {
+				t.Errorf("error = %v; se esperaba que nombrara DATABASE_APP_ROLE y %q", err, tc.want)
+			}
+			if strings.Contains(err.Error(), tc.role) {
+				t.Errorf("el error lleva el valor de la variable: %v", err)
+			}
+			// Sin conceder nada: ningún GRANT sobre las tablas para ese rol.
+			conn, err := pgx.Connect(t.Context(), dbURL)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer func() { _ = conn.Close(context.WithoutCancel(t.Context())) }()
+			var grants int
+			if err := conn.QueryRow(t.Context(),
+				"SELECT count(*) FROM information_schema.role_table_grants WHERE grantee = $1", tc.role).Scan(&grants); err != nil {
+				t.Fatal(err)
+			}
+			if grants != 0 {
+				t.Errorf("el rol recibió %d permisos sobre tablas; se esperaba ninguno", grants)
+			}
+		})
+	}
+}
+
 // Escenario: image-contract › Permisos del rol de la app tras migrate › Sin rol configurado
 func TestNoAppRoleGrantsNothing(t *testing.T) {
 	role, pw := newAppRole(t)
