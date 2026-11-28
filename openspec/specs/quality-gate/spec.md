@@ -8,7 +8,7 @@ Decide, sin depender del agente, si un cambio puede entrar en el repo: la misma 
 
 ### Requirement: Gate local
 
-`task check` MUST ejecutar, y fallar si falla cualquiera: comprobación de formato, linters, tests, búsqueda de vulnerabilidades conocidas en el código alcanzable, búsqueda de secretos en todo el historial de git y comprobación de que cada `go.mod` está ordenado.
+`task check` MUST ejecutar, y fallar si falla cualquiera: comprobación de formato, linters, tests, búsqueda de vulnerabilidades conocidas en el código alcanzable, búsqueda de secretos en todo el historial de git, comprobación de que cada `go.mod` está ordenado y comprobación de que el código generado está al día.
 
 #### Scenario: Repo limpio
 - **WHEN** se ejecuta `task check` en un repo que cumple todas las comprobaciones
@@ -24,6 +24,10 @@ Decide, sin depender del agente, si un cambio puede entrar en el repo: la misma 
 
 #### Scenario: Módulo sin ordenar
 - **WHEN** un `go.mod` del repo no coincide con lo que produciría `go mod tidy`
+- **THEN** `task check` falla y muestra la diferencia
+
+#### Scenario: Código generado desfasado
+- **WHEN** una consulta SQL o una plantilla cambia y no se regenera su código, o el código generado se edita a mano
 - **THEN** `task check` falla y muestra la diferencia
 
 ### Requirement: Supresiones justificadas
@@ -89,3 +93,27 @@ Las herramientas del gate MUST ejecutarse en una versión fijada en el repo y ve
 #### Scenario: Máquina nueva
 - **WHEN** en una máquina con solo Go y git se clona el repo y se ejecuta `task check` (con `go -C tools tool task --dir .. check`)
 - **THEN** el gate se ejecuta sin instalar nada más a mano
+
+### Requirement: JS de terceros con checksum
+
+Cada fichero bajo `apps/*/static/` que no sea código Go MUST tener al lado un manifiesto con su versión, dos orígenes de descarga y su SHA-256, y MUST coincidir con ese SHA-256. Si no, `task check` falla.
+
+#### Scenario: Fichero alterado
+- **WHEN** un fichero de terceros del repo no coincide con el SHA-256 de su manifiesto
+- **THEN** `task check` falla y nombra el fichero
+
+#### Scenario: Fichero sin manifiesto
+- **WHEN** un fichero bajo `apps/*/static/` no tiene manifiesto
+- **THEN** `task check` falla y nombra el fichero
+
+#### Scenario: Manifiesto incompleto
+- **WHEN** un manifiesto no tiene versión, tiene un solo origen, un SHA-256 mal formado o apunta fuera de su carpeta
+- **THEN** `task check` falla y nombra el manifiesto
+
+### Requirement: platform no depende de las apps
+
+El código de `platform/` MUST NOT importar ningún paquete de `apps/`. Si lo hace, el lint falla.
+
+#### Scenario: Import de una app
+- **WHEN** un paquete de `platform/` importa un paquete de `apps/`
+- **THEN** `task check` falla y nombra el import
