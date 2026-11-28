@@ -77,8 +77,8 @@ func Up(ctx context.Context, databaseURL config.Secret, migrations fs.FS, logger
 // grantAppRole deja al rol de la app (el de serve) leer y escribir filas en
 // todas las tablas del esquema public, usar sus secuencias y solo leer la
 // tabla de versiones de goose. No le concede DDL: que no pueda crear ni
-// borrar tablas depende de que el rol no sea propietario ni tenga CREATE en
-// el esquema, y eso lo comprueba cada guía de despliegue.
+// borrar tablas depende de que el rol no lo tenga por otro camino, y eso lo
+// comprueba checkAppRole hasta donde puede (docs/base/bd.md, "Roles de BD").
 //
 // Se repite en cada migrate: GRANT ... ON ALL TABLES solo cubre las tablas
 // que existen, así que las nuevas quedan cubiertas sin ALTER DEFAULT
