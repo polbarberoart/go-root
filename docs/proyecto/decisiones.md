@@ -84,7 +84,7 @@ Traspaso desde `fde-platform`, escrito el 28-11-2026 al cerrar la conversación 
 | 6 | Skill `deploy-gcp` | `docs/despliegue/gcp-lab.md`, `deploy/lab/`, spec `platform-lab-deployment` | Conocimiento, no infraestructura. Las trampas del arranque del 27-11 están verificadas; el primer `apply` llegó a crear 25 de 39 recursos |
 | 7 | Cierre | — | Archivar `fde-platform` en GitHub |
 
-**Siguiente (28-11-2026): E2E con chromedp**, en su propia change, y después la pieza 4 (contrato de la imagen). Las piezas 1, 2 y 3 están hechas (specs `quality-gate`, `image-contract` y `app-home`). Para trabajar en local hace falta el Postgres del compose (`task db:up`). Si sigue en marcha el de `fde-platform` (`fde-platform-db-1`), hay que pararlo antes, porque usan el mismo puerto.
+**Siguiente (28-11-2026): E2E con chromedp**, en su propia change, y después la pieza 4 (contrato de la imagen). Las piezas 1, 2 y 3 están hechas y archivadas (specs `quality-gate`, `image-contract` y `app-home`). Para trabajar en local hace falta el Postgres del compose (`task db:up`). Si sigue en marcha el de `fde-platform` (`fde-platform-db-1`), hay que pararlo antes, porque usan el mismo puerto.
 
 ## 5. Pendiente de verificar
 
