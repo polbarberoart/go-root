@@ -16,6 +16,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/polbarberoart/go-root/platform/config"
+	"github.com/polbarberoart/go-root/platform/db"
 	"github.com/polbarberoart/go-root/platform/migrate"
 	"github.com/polbarberoart/go-root/platform/pgtest"
 )
@@ -176,9 +177,29 @@ func TestAppRoleVersionTableReadOnly(t *testing.T) {
 		"UPDATE goose_db_version SET is_applied = false",
 		"DELETE FROM goose_db_version",
 		"TRUNCATE goose_db_version",
+		// La secuencia de su id tampoco: el GRANT de secuencias de public le
+		// daba USAGE (auditoría externa del 28-11-2026, hallazgo 13).
+		"SELECT nextval(pg_get_serial_sequence('public.goose_db_version', 'id'))",
 	} {
 		_, err := conn.Exec(ctx, stmt)
 		wantDenied(t, stmt, err)
+	}
+
+	// Lo que hace serve al arrancar, con su rol: leer la tabla de versiones
+	// le basta para comprobar el esquema (hallazgo 9 de la misma auditoría).
+	u, err := url.Parse(dbURL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	u.User = url.UserPassword(role, pw)
+	pool, err := db.Open(ctx, config.NewSecret(u.String()))
+	if err != nil {
+		t.Fatalf("abrir el pool con el rol de la app: %v", err)
+	}
+	defer pool.Close()
+	logger := slog.New(slog.NewJSONHandler(&bytes.Buffer{}, nil))
+	if err := db.CheckSchema(ctx, pool, itemsMigrations(), logger); err != nil {
+		t.Errorf("CheckSchema con el rol de la app: %v", err)
 	}
 }
 

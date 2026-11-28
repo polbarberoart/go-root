@@ -100,13 +100,23 @@ func grantAppRole(ctx context.Context, sqlDB *sql.DB, appRole string) (err error
 	}
 
 	// GRANT y REVOKE no admiten parámetros: el rol va citado como
-	// identificador y la tabla de versiones es la de goose por defecto.
+	// identificador y la tabla de versiones es la de goose por defecto, en
+	// public como los GRANT (sin cualificar, dependería del search_path).
+	// Su id es una columna identity: el GRANT de secuencias le daría USAGE
+	// sobre su secuencia, y con nextval podría alterarla (auditoría externa
+	// del 28-11-2026, hallazgo 13). pg_get_serial_sequence devuelve el
+	// nombre ya citado y cualificado.
 	role := pgx.Identifier{appRole}.Sanitize()
-	versions := pgx.Identifier{goose.DefaultTablename}.Sanitize()
+	versions := pgx.Identifier{"public", goose.DefaultTablename}.Sanitize()
+	var versionsSeq string
+	if err := tx.QueryRowContext(ctx, "SELECT pg_get_serial_sequence($1, 'id')", versions).Scan(&versionsSeq); err != nil {
+		return fmt.Errorf("permisos de DATABASE_APP_ROLE: secuencia de la tabla de versiones: %w", err)
+	}
 	for _, stmt := range []string{
 		"GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO " + role,
 		"GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO " + role,
 		"REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON " + versions + " FROM " + role,
+		"REVOKE USAGE, UPDATE ON SEQUENCE " + versionsSeq + " FROM " + role,
 	} {
 		if _, err := tx.ExecContext(ctx, stmt); err != nil {
 			// El texto del error de Postgres puede nombrar el rol: solo se
