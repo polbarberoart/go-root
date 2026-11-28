@@ -6,7 +6,6 @@
 # (consultada el 22-11-2026 en fde-platform).
 # Dependabot no sube la directiva toolchain de go.mod: Go se sube a mano y en
 # bloque con go-version de .github/workflows/ci.yml.
-# docker (imágenes del Dockerfile) llega con el contrato de la imagen.
 version: 2
 
 updates:
@@ -40,4 +39,17 @@ updates:
       default-days: 30
     groups:
       compose:
+        patterns: ["*"]
+
+  # Imágenes del Dockerfile (golang y distroless), por etiqueta y digest. Si
+  # sube la etiqueta de golang sin la directiva toolchain, la PR falla en
+  # TestRepoDockerGoMatchesToolchain: Go se sube a mano y en bloque.
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 30
+    groups:
+      docker:
         patterns: ["*"]

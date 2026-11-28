@@ -1,8 +1,9 @@
 // Package policy comprueba con tests las políticas del repo que no cubren el
 // compilador ni el linter: el Go en uso igual a la directiva toolchain de
-// go.mod, el índice de docs de AGENTS.md completo y el JS de terceros con
-// su checksum. Solo tiene tests, así que entra en `task test` sin una tarea
-// propia (D4 de quality-gate).
+// go.mod (también el de la imagen golang del Dockerfile), el índice de docs
+// de AGENTS.md completo y el JS de terceros con su checksum. Solo tiene
+// tests, así que entra en `task test` sin una tarea propia (D4 de
+// quality-gate).
 //
 // Cada regla es una función pura (bytes o un fs.FS de entrada, hallazgos de
 // salida) con un test de fixtures y otro contra el repo real.
@@ -249,4 +250,57 @@ func unmanifestedVendored(fsys fs.FS) ([]string, error) {
 		}
 	}
 	return orphans, nil
+}
+
+// fromLine es un FROM de un Dockerfile.
+type fromLine struct {
+	line int
+	ref  string // imagen tal como está escrita: nombre[:etiqueta][@digest]
+}
+
+var fromRe = regexp.MustCompile(`(?i)^\s*FROM\s+(?:--\S+\s+)*(\S+)(?:\s+AS\s+(\S+))?`)
+
+// froms devuelve los FROM que nombran una imagen externa: ni scratch ni una
+// etapa anterior del mismo Dockerfile (FROM build).
+func froms(dockerfile []byte) []fromLine {
+	var out []fromLine
+	stages := map[string]bool{}
+	for i, line := range strings.Split(string(dockerfile), "\n") {
+		m := fromRe.FindStringSubmatch(line)
+		if m == nil {
+			continue
+		}
+		ref := m[1]
+		if !strings.EqualFold(ref, "scratch") && !stages[strings.ToLower(ref)] {
+			out = append(out, fromLine{line: i + 1, ref: ref})
+		}
+		if m[2] != "" {
+			stages[strings.ToLower(m[2])] = true
+		}
+	}
+	return out
+}
+
+var golangTagRe = regexp.MustCompile(`^(?:docker\.io/)?(?:library/)?golang:(\d+\.\d+\.\d+)(?:-[^@]*)?(?:@|$)`)
+
+// checkDockerGo falla si una imagen golang del Dockerfile no lleva
+// exactamente la versión de la directiva toolchain de go.mod: con
+// GOTOOLCHAIN=local, un Go anterior compila sin avisar (Go se sube en
+// bloque).
+func checkDockerGo(dockerfile, gomod []byte) error {
+	m := toolchainRe.FindSubmatch(gomod)
+	if m == nil {
+		return fmt.Errorf("go.mod no tiene directiva toolchain")
+	}
+	pinned := strings.TrimPrefix(string(m[1]), "go")
+	for _, f := range froms(dockerfile) {
+		if !strings.Contains(f.ref, "golang:") && !strings.HasPrefix(f.ref, "golang@") {
+			continue
+		}
+		v := golangTagRe.FindStringSubmatch(f.ref)
+		if v == nil || v[1] != pinned {
+			return fmt.Errorf("línea %d: FROM %s: la imagen de Go tiene que ser golang:%s-… (toolchain de go.mod)", f.line, f.ref, pinned)
+		}
+	}
+	return nil
 }

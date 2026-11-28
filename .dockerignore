@@ -1,0 +1,9 @@
+# Lista blanca: en el contexto de la imagen solo entra lo necesario para
+# compilar. .git, bin/, tools/ y los ficheros sueltos de la raíz nunca
+# entran. Lo que haya dentro de platform/ y apps/ sí, aunque no esté
+# versionado; la imagen final solo lleva el binario.
+*
+!go.mod
+!go.sum
+!platform/
+!apps/
