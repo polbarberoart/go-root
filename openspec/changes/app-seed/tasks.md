@@ -15,7 +15,7 @@
 
 ## 4. App: estáticos
 
-- [ ] 4.1 Copiar `apps/app-seed/static/` tal cual y comprobar el SHA-256 de `htmx-4.0.0.min.js` contra los dos orígenes de `htmx.json` (D5). Verificar: los dos orígenes dan el SHA del manifiesto, `go test ./apps/app-seed/static` en verde ("Fichero servido" y "Nada más bajo static") y `TestRepoVendoredFilesMatchChecksum` comprueba ya el manifiesto real.
+- [x] 4.1 Copiar `apps/app-seed/static/` tal cual y comprobar el SHA-256 de `htmx-4.0.0.min.js` contra los dos orígenes de `htmx.json` (D5). Verificar: los dos orígenes dan el SHA del manifiesto, `go test ./apps/app-seed/static` en verde ("Fichero servido" y "Nada más bajo static") y `TestRepoVendoredFilesMatchChecksum` comprueba ya el manifiesto real.
 
 ## 5. App: página de inicio
 
