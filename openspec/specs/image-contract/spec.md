@@ -190,6 +190,10 @@ Un subcomando que termina, como `migrate`, MUST escribir al acabar una línea de
 - **WHEN** `migrate` termina, bien o con error
 - **THEN** su última línea de log lleva el nombre del proceso, el resultado y la duración
 
+#### Scenario: Migrate interrumpido
+- **WHEN** `migrate` recibe una señal de apagado mientras espera el cerrojo o aplica una migración
+- **THEN** deja de esperar o deshace la migración en curso, termina con código distinto de cero y escribe la línea de fin de proceso con el error
+
 ### Requirement: Permisos del rol de la app tras migrate
 
 Si la configuración nombra el rol de la app, `migrate` MUST, tras aplicar las migraciones, dejar a ese rol leer y escribir filas en todas las tablas de la app, y solo leer la tabla de versiones del esquema, sin concederle DDL. Repetirlo MUST NOT cambiar nada. Si el rol no existe, MUST fallar nombrando la variable, nunca su valor. Sin rol configurado, no concede nada.

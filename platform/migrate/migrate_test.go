@@ -6,12 +6,17 @@ import (
 	"bytes"
 	"context"
 	"log/slog"
+	"os"
+	"os/signal"
 	"strings"
 	"sync"
+	"syscall"
 	"testing"
 	"testing/fstest"
+	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/pressly/goose/v3/lock"
 
 	"github.com/polbarberoart/go-root/platform/config"
 	"github.com/polbarberoart/go-root/platform/migrate"
@@ -168,4 +173,72 @@ func TestUpInvalidURLDoesNotLeak(t *testing.T) {
 			t.Errorf("la contraseña sale en el error o en el log:\nerror: %v\nlog: %s", err, logs.String())
 		}
 	}
+}
+
+// Una señal de apagado (SIGTERM del orquestador) cancela migrate aunque
+// esté esperando el cerrojo, y la línea de fin de proceso sale con error
+// (auditoría externa del 28-11-2026, hallazgo 5). El test captura SIGTERM
+// él mismo para que la señal no mate el proceso de test si llega antes de
+// que Up la capture, y la repite hasta que Up termina.
+// Escenario: image-contract › Fin de un proceso › Migrate interrumpido
+func TestUpStopsOnSignal(t *testing.T) {
+	url := pgtest.New(t)
+	// Otro migrate tiene el cerrojo: Up se queda esperando.
+	holder, err := pgx.Connect(t.Context(), url)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = holder.Close(context.WithoutCancel(t.Context())) }()
+	if _, err := holder.Exec(t.Context(), "SELECT pg_advisory_lock($1)", lock.DefaultLockID); err != nil {
+		t.Fatal(err)
+	}
+
+	sigs := make(chan os.Signal, 1)
+	signal.Notify(sigs, syscall.SIGTERM)
+	defer signal.Stop(sigs)
+
+	var logs syncBuffer
+	done := make(chan error, 1)
+	go func() {
+		done <- migrate.Up(t.Context(), config.NewSecret(url), migrations(), slog.New(slog.NewJSONHandler(&logs, nil)), "")
+	}()
+	tick := time.NewTicker(50 * time.Millisecond)
+	defer tick.Stop()
+	timeout := time.After(10 * time.Second)
+	for {
+		select {
+		case err := <-done:
+			if err == nil {
+				t.Fatal("Up interrumpido = nil, quiero error")
+			}
+			if !strings.Contains(logs.String(), `"msg":"process finished"`) || !strings.Contains(logs.String(), `"outcome":"error"`) {
+				t.Errorf("falta la línea de fin de proceso con error:\n%s", logs.String())
+			}
+			return
+		case <-tick.C:
+			if err := syscall.Kill(os.Getpid(), syscall.SIGTERM); err != nil {
+				t.Fatal(err)
+			}
+		case <-timeout:
+			t.Fatal("Up no terminó tras SIGTERM")
+		}
+	}
+}
+
+// syncBuffer es un bytes.Buffer que admite escribir y leer a la vez.
+type syncBuffer struct {
+	mu  sync.Mutex
+	buf bytes.Buffer
+}
+
+func (b *syncBuffer) Write(p []byte) (int, error) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return b.buf.Write(p)
+}
+
+func (b *syncBuffer) String() string {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return b.buf.String()
 }
