@@ -2,10 +2,10 @@
 
 ## 1. Normas por tema (`docs/base/`)
 
-- [ ] 1.1 Escribir `docs/base/bd.md` desde `.claude/rules/bd.md` (`e05c563`) con las adaptaciones de D2, y añadirlo al índice de `AGENTS.md`. Verificar: `task check` en verde (índice completo) y `git grep -n 'internal/platform\|demo-walking-skeleton' docs/base/bd.md` sin resultados.
-- [ ] 1.2 Escribir `docs/base/seguridad.md` desde `.claude/rules/seguridad.md` y "Seguridad" de `CLAUDE.md`, con las adaptaciones de D2: registrador y login de desarrollo marcados como pendientes de construir. Añadirlo al índice. Verificar: `task check` en verde, y ninguna mención a `main` sin protección, `fde-platform` ni GCP como premisa.
-- [ ] 1.3 Escribir `docs/base/herramientas.md` (D2): criterio de versiones según la fila "Versiones" de `decisiones.md`, cuándo se suben, Go en bloque, trampas vigentes, reinstalar `task`, revisión mensual y entorno local. Añadirlo al índice. Verificar: `task check` en verde. Cada comando de la revisión mensual se ejecuta una vez tal como está escrito y termina sin error de uso. `git grep -n 'binaries.json\|tofu\|go-modern' docs/base/herramientas.md` sin resultados.
-- [ ] 1.4 Escribir `docs/base/verificacion.md` (D2) y añadirlo al índice. Comprobar en docs.github.com qué hay activo y gratis en un repo público (escaneo de secretos con *push protection*), y anotar la fuente con fecha. Verificar: `task check` en verde.
+- [x] 1.1 Escribir `docs/base/bd.md` desde `.claude/rules/bd.md` (`e05c563`) con las adaptaciones de D2, y añadirlo al índice de `AGENTS.md`. Verificar: `task check` en verde (índice completo) y `git grep -n 'internal/platform\|demo-walking-skeleton' docs/base/bd.md` sin resultados.
+- [x] 1.2 Escribir `docs/base/seguridad.md` desde `.claude/rules/seguridad.md` y "Seguridad" de `CLAUDE.md`, con las adaptaciones de D2: registrador y login de desarrollo marcados como pendientes de construir. Añadirlo al índice. Verificar: `task check` en verde, y ninguna mención a `main` sin protección, `fde-platform` ni GCP como premisa.
+- [x] 1.3 Escribir `docs/base/herramientas.md` (D2): criterio de versiones según la fila "Versiones" de `decisiones.md`, cuándo se suben, Go en bloque, trampas vigentes, reinstalar `task`, revisión mensual y entorno local. Añadirlo al índice. Verificar: `task check` en verde. Cada comando de la revisión mensual se ejecuta una vez tal como está escrito y termina sin error de uso. `git grep -n 'binaries.json\|tofu\|go-modern' docs/base/herramientas.md` sin resultados.
+- [x] 1.4 Escribir `docs/base/verificacion.md` (D2) y añadirlo al índice. Comprobar en docs.github.com qué hay activo y gratis en un repo público (escaneo de secretos con *push protection*), y anotar la fuente con fecha. Verificar: `task check` en verde.
 
 ## 2. `AGENTS.md`
 

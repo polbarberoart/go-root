@@ -11,6 +11,10 @@ Todo `.md` de `docs/` está aquí; lo comprueba `TestRepoDocsIndexComplete`.
 | Documento | Para qué | Léelo cuando… |
 |---|---|---|
 | [docs/proyecto/decisiones.md](docs/proyecto/decisiones.md) | Registro de decisiones del proyecto y cómo trabajar con Pol | empieces una sesión, antes de proponer nada |
+| [docs/base/bd.md](docs/base/bd.md) | Datos, esquema, migraciones, roles de BD y sus trampas | toques migraciones, queries, `platform/db`, `platform/migrate` o el esquema de una app |
+| [docs/base/seguridad.md](docs/base/seguridad.md) | Modelo de amenaza y cómo se cumple cada parte | diseñes o revises algo que toque rutas, autorización, datos personales, secretos, dependencias o lo que llega al navegador |
+| [docs/base/herramientas.md](docs/base/herramientas.md) | Dónde vive cada herramienta, criterio de versiones, cuándo se suben, revisión mensual y trampas | añadas, subas o fijes una herramienta, una dependencia o una imagen |
+| [docs/base/verificacion.md](docs/base/verificacion.md) | Lo que los tests y el gate no ven, y cómo se compensa | escribas tests, cierres una change o dudes de si algo está cubierto |
 
 ## Gate
 
