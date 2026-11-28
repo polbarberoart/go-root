@@ -25,7 +25,7 @@
 ## 6. App: binario y tareas
 
 - [x] 6.1 Copiar `cmd/server/main.go` y `main_test.go` con `appName = "app-seed"` (D1), y añadir `gen`, `db:migrate`, `run`, y sqlc y templ en `check:gen` al `Taskfile.yml` (D6). Verificar: `go test ./apps/app-seed/cmd/server` en verde. Con `task db:up`, `task db:migrate` y `task run`, `curl -s localhost:8080/` contiene "Hola, Ada Seed", `/greeting` lleva la hora en UTC y `/readyz` da 200.
-- [ ] 6.2 Comprobar `check:gen`: editar a mano `users.sql.go` y luego `home_templ.go`. Verificar: `task check:gen` falla en cada caso enseñando la diferencia (escenario "Código generado desfasado"). Al deshacerlo, pasa.
+- [x] 6.2 Comprobar `check:gen`: editar a mano `users.sql.go` y luego `home_templ.go`. Verificar: `task check:gen` falla en cada caso enseñando la diferencia (escenario "Código generado desfasado"). Al deshacerlo, pasa.
 
 ## 7. Datos de la app
 
