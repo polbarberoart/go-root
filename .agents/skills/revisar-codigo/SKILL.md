@@ -26,7 +26,7 @@ En Claude Code no se usa esta skill: se usa `/code-review`.
    - **Seguridad**: ¿viola alguna norma de `docs/base/seguridad.md`? Mira sobre todo la autorización sobre el objeto, los secretos en logs y errores, lo que llega al navegador y las dependencias nuevas.
    - **Tests**: ¿fallaría algún test si se quitara la línea que cumple esta regla? Si no, el test no la defiende.
    - **Lo que sobra**: ¿qué código se puede borrar sin que falle ningún escenario? ¿Hay alguna abstracción con un solo uso?
-   - **Normas**: ¿contradice `AGENTS.md`, `docs/base/` o `docs/proyecto/decisiones.md`? ¿Algún comentario o documento cita algo que no existe?
+   - **Normas**: ¿contradice `AGENTS.md`, `docs/base/` (incluido su registro de decisiones) o los documentos del proyecto en `docs/proyecto/`? ¿Algún comentario o documento cita algo que no existe?
 
 4. **Comprueba cada hallazgo antes de darlo por bueno**: reprodúcelo con un test o un comando, o señala en el código el camino exacto que falla. Si depende de `net/http`, compruébalo con un servidor o un proceso real, no con `httptest.ResponseRecorder`. Lo que no puedas comprobar, márcalo como "sin comprobar".
 

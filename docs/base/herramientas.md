@@ -85,3 +85,4 @@ Se hace la **primera semana de cada mes**. Lo que cubre Dependabot llega como PR
 - **Hardware**: MacBook Air M1 (arm64, 8 GB).
 - **Docker**: Colima, con 2 CPU y 3 GiB para la VM. Docker Desktop exige macOS 14 o superior desde la 4.49 y es pesado para 8 GB; OrbStack es de pago para trabajo freelance. `~/.docker/config.json` lleva `cliPluginsExtraDirs` para el plugin de Compose de Homebrew.
 - **Go**: el oficial, en `/usr/local/go`.
+- **Postgres del compose**: `task db:up`. Si sigue en marcha el de `fde-platform` (`fde-platform-db-1`), hay que pararlo antes, porque usan el mismo puerto.

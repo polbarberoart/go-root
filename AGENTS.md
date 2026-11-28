@@ -1,6 +1,6 @@
 # go-root
 
-Base agnóstica para desarrollar apps con Go, templ, htmx y PostgreSQL trabajando con agentes. Qué es y por qué existe: [decisiones](docs/proyecto/decisiones.md), sección 1.
+Base agnóstica para desarrollar apps con Go, templ, htmx y PostgreSQL trabajando con agentes. Qué es y por qué existe: [decisiones](docs/base/decisiones.md), sección 1.
 
 **En español**: textos, documentación y comentarios. Identificadores en inglés.
 
@@ -12,11 +12,18 @@ Todo `.md` de `docs/` está aquí; lo comprueba `TestRepoDocsIndexComplete`.
 
 | Documento | Para qué | Léelo cuando… |
 |---|---|---|
-| [docs/proyecto/decisiones.md](docs/proyecto/decisiones.md) | Registro de decisiones del proyecto: qué se decidió, por qué y qué está abierto | empieces una sesión, antes de proponer nada |
+| [docs/base/decisiones.md](docs/base/decisiones.md) | Registro de decisiones de la base go-root: qué se decidió, por qué y qué está abierto | propongas un cambio a la base, dudes del porqué de una norma o vayas a decidir algo de sus decisiones abiertas (importes, sesiones, auth, gráficos, IA…) |
+| [docs/proyecto/objetivo.md](docs/proyecto/objetivo.md) | Contexto del proyecto: problema, usuarios, datos, presupuesto, quién lo mantiene | empieces una sesión y antes de proponer cualquier añadido: contra él se justifica |
+| [docs/proyecto/arquitectura.md](docs/proyecto/arquitectura.md) | Apps del proyecto, integraciones, identidad y excepciones a la base | diseñes una app, una integración o algo que toque identidad o roles |
+| [docs/proyecto/infraestructura.md](docs/proyecto/infraestructura.md) | Nube, entornos, despliegue, secretos, avisos y copias del proyecto | toques el despliegue, los secretos o algo que dependa de dónde corre la app |
+| [docs/proyecto/decisiones.md](docs/proyecto/decisiones.md) | Registro de decisiones propias del proyecto | propongas algo, para no contradecir lo ya decidido, y al tomar una decisión |
+| [docs/proyecto/aprendizajes.md](docs/proyecto/aprendizajes.md) | Trampas y lecciones del proyecto, y si suben a go-root | algo falle o sorprenda, y al cerrar una change |
 | [docs/base/bd.md](docs/base/bd.md) | Datos, esquema, migraciones, roles de BD y sus trampas | toques migraciones, queries, `platform/db`, `platform/migrate` o el esquema de una app |
 | [docs/base/seguridad.md](docs/base/seguridad.md) | Modelo de amenaza y cómo se cumple cada parte | diseñes o revises algo que toque rutas, autorización, datos personales, secretos, dependencias o lo que llega al navegador |
 | [docs/base/herramientas.md](docs/base/herramientas.md) | Dónde vive cada herramienta, criterio de versiones, cuándo se suben, revisión mensual y trampas | añadas, subas o fijes una herramienta, una dependencia o una imagen |
 | [docs/base/verificacion.md](docs/base/verificacion.md) | Lo que los tests y el gate no ven, y cómo se compensa | escribas tests, cierres una change o dudes de si algo está cubierto |
+
+En go-root, `docs/proyecto/` son plantillas sin rellenar: cada proyecto las rellena con la skill `iniciar-proyecto`.
 
 Cada app tiene su `apps/<app>/AGENTS.md` con sus datos (dominio, roles, rutas, cómo arrancarla), **nunca normas**: las normas están aquí y en `docs/base/`.
 
@@ -46,6 +53,8 @@ La sobreingeniería no es solo de código: también de arquitectura, infraestruc
 - ¿Qué fallo ocurrido evita esta herramienta o este proceso?
 - ¿Qué riesgo del contexto del proyecto justifica esta pieza de arquitectura, infraestructura o seguridad?
 
+El contexto del proyecto está en `docs/proyecto/objetivo.md`; en go-root, que no es un proyecto, en `docs/base/decisiones.md`, sección 1. En un proyecto, si `objetivo.md` sigue siendo una plantilla sin rellenar, se rellena antes con la skill `iniciar-proyecto`; en go-root no se rellenan.
+
 En cada revisión: ¿qué código se puede borrar sin que falle ningún escenario? Todo código debe estar defendido por un escenario.
 
 ## Stack: lo que no se ve en el código
@@ -61,7 +70,7 @@ En cada revisión: ¿qué código se puede borrar sin que falle ningún escenari
 ## Arquitectura
 
 - **Cada app agrupa su `cmd/` y su `internal/` en `apps/<app>/`**, para que el compilador impida que una app importe otra. Es una variación deliberada de go.dev/doc/modules/layout: **no se normaliza a un `cmd/` raíz.**
-- **`platform/` nunca importa `apps/`** (depguard) ni contiene nada propio de una app. Una pieza nace en la app que la necesita y sube a `platform/` cuando la necesita una segunda (regla de los dos, `decisiones.md`). Cada app tiene su BD.
+- **`platform/` nunca importa `apps/`** (depguard) ni contiene nada propio de una app. Una pieza nace en la app que la necesita y sube a `platform/` cuando la necesita una segunda (regla de los dos, `docs/base/decisiones.md`, fila "Piezas"). Cada app tiene su BD.
 - **Organización por funcionalidad, no por capas.**
   - Los handlers llaman directamente a las queries de sqlc.
   - La lógica de negocio no trivial va en funciones puras dentro del paquete de la funcionalidad, que se prueban sin HTTP ni BD.
@@ -130,5 +139,5 @@ El modelo de amenaza y cómo se cumple están en `docs/base/seguridad.md`. Lo fi
 
 - **Toda decisión de arquitectura o diseño se contrasta antes con la fuente oficial** de la versión fijada (APIs de Go: `go doc`; seguridad: go.dev/doc/security y OWASP). Si la página tiene más de un año, se confirma en otra fuente oficial o se marca como no confirmada.
 - **La fuente y la fecha de consulta se anotan** donde se escribe la decisión. La memoria del modelo propone, nunca decide.
-- **Las decisiones se escriben en el documento al que afectan**: `docs/base/` para las normas, `decisiones.md` para el proyecto y el design para la change. La memoria del agente solo apunta a ellos.
+- **Las decisiones se escriben en el documento al que afectan**: `docs/base/` para las normas y las decisiones de la base (`docs/base/decisiones.md`), `docs/proyecto/` para las de cada proyecto y el design para la change. La memoria del agente solo apunta a ellos.
 - **Al descubrir una trampa nueva**, se añade a la sección "Trampas" de su documento de `docs/base/`, con la fecha.

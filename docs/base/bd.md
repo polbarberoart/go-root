@@ -6,7 +6,7 @@ Léelo cuando toques migraciones, queries, `platform/db`, `platform/migrate` o e
 
 Son valores por defecto: una app puede apartarse de ellos justificándolo en su design.
 
-- **Importes**: `numeric` en Postgres, nunca `float`. La librería de Go está pendiente de decidir (`docs/proyecto/decisiones.md`, decisiones abiertas). Los redondeos van en una función pura con tests.
+- **Importes**: `numeric` en Postgres, nunca `float`. La librería de Go está pendiente de decidir (`docs/base/decisiones.md`, decisiones abiertas). Los redondeos van en una función pura con tests.
 - **Concurrencia**:
   - Los documentos editables llevan una columna `version` y el `UPDATE` es condicional. Si no afecta a ninguna fila, el usuario ve "lo ha cambiado otra persona".
   - **Cantidades y stock se actualizan de forma atómica en la BD**, nunca leyendo, calculando en Go y escribiendo.
