@@ -319,12 +319,15 @@ func TestHealthRoutesOtherMethod(t *testing.T) {
 	o.ShutdownDelay = 10 * time.Millisecond
 	o.ShutdownTimeout = time.Second
 	r := start(t, o, app)
+	// Sin keep-alive: el cliente compartido puede dejar una conexión sin
+	// petición, que Shutdown espera hasta 5 s (docs/base/verificacion.md).
+	client := &http.Client{Transport: &http.Transport{DisableKeepAlives: true}}
 	for _, path := range []string{"/healthz", "/readyz"} {
 		req, err := http.NewRequestWithContext(t.Context(), http.MethodPost, r.base+path, nil)
 		if err != nil {
 			t.Fatal(err)
 		}
-		resp, err := http.DefaultClient.Do(req)
+		resp, err := client.Do(req)
 		if err != nil {
 			t.Fatal(err)
 		}

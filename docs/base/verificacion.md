@@ -7,7 +7,7 @@ Léelo cuando escribas tests, cierres una change o dudes de si algo está cubier
 Pánicos, conexiones, buffers, keep-alive y señales se prueban con `httptest.NewServer` o con el proceso real. `httptest.ResponseRecorder` no reproduce cómo se comporta el servidor, y un test con él puede pasar con el código roto. Si un arreglo se apoya en un detalle de la librería estándar (un valor centinela, un código de salida, un buffer), se lee su código en `$(go env GOROOT)/src` y se cita fichero y línea: `go doc` describe la API, no el comportamiento.
 
 - **Un test de servidor comprueba que la petición llegó al handler**, no solo lo que no debe pasar. Si la conexión falla, los logs quedan vacíos y un test que solo busca fugas pasa sin probar nada (hallazgo 7 de la auditoría externa del 28-11-2026).
-- **`Shutdown` espera hasta 5 s a una conexión abierta sin petición** (`StateNew`; `server.go:3336` en Go 1.27.4). El cliente HTTP de un test puede dejar una, y el apagado tarda 5 s más. En un test de apagado, plazos cortos y la espera con su margen. En producción cabe en `ShutdownTimeout`, que cuenta desde `Shutdown`. (28-11-2026)
+- **`Shutdown` espera hasta 5 s a una conexión abierta sin petición** (`StateNew`; `server.go:3336` en Go 1.27.4). El cliente HTTP compartido de un test (`http.DefaultClient`) puede dejar una, y el apagado tarda hasta 5 s más o vence su plazo. Un test que no trata del apagado pero espera a `serve` usa un cliente propio con `DisableKeepAlives`. En producción cabe en `ShutdownTimeout`, que cuenta desde `Shutdown`. (28-11-2026)
 
 ## Más allá de los tests del agente
 
