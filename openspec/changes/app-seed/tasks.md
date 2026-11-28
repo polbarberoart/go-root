@@ -20,7 +20,7 @@
 ## 5. App: página de inicio
 
 - [x] 5.1 Copiar `internal/home` (`home.go`, `home.templ` y `home_test.go`) con los textos de D2, y generar `home_templ.go`. Verificar: los tests de "Saludo al usuario de la BD", "Botón conectado" y "CSP estricta" en verde con `task test:integration`.
-- [ ] 5.2 Hora en UTC (D3): primero el test del escenario "Fragmento" con `now` fijado y la hora en UTC (con `export_test.go`), en rojo, y después el cambio en `home.go`. Verificar: el test falla antes, nombrando la hora o la zona, y pasa después. `git grep -n "Europe/Madrid\|timetzdata" apps/` no da resultados.
+- [x] 5.2 Hora en UTC (D3): primero el test del escenario "Fragmento" con `now` fijado y la hora en UTC (con `export_test.go`), en rojo, y después el cambio en `home.go`. Verificar: el test falla antes, nombrando la hora o la zona, y pasa después. `git grep -n "Europe/Madrid\|timetzdata" apps/` no da resultados.
 
 ## 6. App: binario y tareas
 

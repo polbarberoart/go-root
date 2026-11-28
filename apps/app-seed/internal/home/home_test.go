@@ -10,6 +10,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
@@ -28,8 +29,8 @@ const wantCSP = "default-src 'none'; script-src 'self'; style-src 'self'; connec
 	"img-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
 
 // setup migra una BD nueva, ejecuta prepare (puede ser nil) y devuelve el
-// mux con las rutas de home, el pool y el buffer del log.
-func setup(t *testing.T, prepare string) (*http.ServeMux, *pgxpool.Pool, *bytes.Buffer) {
+// mux con las rutas de home, el pool, el buffer del log y el handler.
+func setup(t *testing.T, prepare string) (*http.ServeMux, *pgxpool.Pool, *bytes.Buffer, *home.Handler) {
 	t.Helper()
 	url := pgtest.New(t)
 	var logs bytes.Buffer
@@ -47,13 +48,10 @@ func setup(t *testing.T, prepare string) (*http.ServeMux, *pgxpool.Pool, *bytes.
 			t.Fatal(err)
 		}
 	}
-	h, err := home.New(queries.New(pool), logger)
-	if err != nil {
-		t.Fatal(err)
-	}
+	h := home.New(queries.New(pool), logger)
 	mux := http.NewServeMux()
 	h.Register(mux)
-	return mux, pool, &logs
+	return mux, pool, &logs, h
 }
 
 // get pide target y devuelve la respuesta grabada: con el recorder no hay
@@ -77,7 +75,7 @@ func wantHTML(t *testing.T, res *httptest.ResponseRecorder) {
 
 // Escenario: app-home › Saludo al usuario de la BD › Con usuario
 func TestHomeGreetsUser(t *testing.T) {
-	mux, _, _ := setup(t, "")
+	mux, _, _, _ := setup(t, "")
 	res, body := get(t, mux, "/")
 	wantHTML(t, res)
 	if !strings.Contains(body, "Hola, Ada Seed") {
@@ -87,7 +85,7 @@ func TestHomeGreetsUser(t *testing.T) {
 
 // Escenario: app-home › Saludo al usuario de la BD › Sin usuarios
 func TestHomeWithoutUsers(t *testing.T) {
-	mux, _, _ := setup(t, "DELETE FROM users")
+	mux, _, _, _ := setup(t, "DELETE FROM users")
 	res, body := get(t, mux, "/")
 	wantHTML(t, res)
 	if !strings.Contains(body, "Hola, mundo") {
@@ -97,7 +95,7 @@ func TestHomeWithoutUsers(t *testing.T) {
 
 // Escenario: app-home › Saludo al usuario de la BD › Nombre con HTML
 func TestHomeEscapesName(t *testing.T) {
-	mux, _, _ := setup(t, "UPDATE users SET name = '<script>alert(1)</script>'")
+	mux, _, _, _ := setup(t, "UPDATE users SET name = '<script>alert(1)</script>'")
 	res, body := get(t, mux, "/")
 	wantHTML(t, res)
 	if strings.Contains(body, "<script>alert(1)</script>") {
@@ -110,7 +108,7 @@ func TestHomeEscapesName(t *testing.T) {
 
 // Escenario: app-home › Saludo al usuario de la BD › BD caída
 func TestHomeDatabaseDown(t *testing.T) {
-	mux, pool, logs := setup(t, "")
+	mux, pool, logs, _ := setup(t, "")
 	pool.Close()
 	res, body := get(t, mux, "/")
 	if res.Code != http.StatusInternalServerError {
@@ -126,7 +124,13 @@ func TestHomeDatabaseDown(t *testing.T) {
 
 // Escenario: app-home › Fragmento con htmx › Fragmento
 func TestGreetingFragment(t *testing.T) {
-	mux, _, _ := setup(t, "")
+	mux, _, _, h := setup(t, "")
+	// 23:30:05 a una hora de UTC: el fragmento tiene que decir 22:30:05 UTC,
+	// sea cual sea la zona del proceso. FixedZone no necesita la base de
+	// zonas horarias.
+	h.SetNow(func() time.Time {
+		return time.Date(2026, 11, 28, 23, 30, 5, 0, time.FixedZone("UTC+1", 3600))
+	})
 	res, body := get(t, mux, "/greeting")
 	wantHTML(t, res)
 	if strings.Contains(strings.ToLower(body), "<html") || strings.Contains(strings.ToLower(body), "<head") {
@@ -135,11 +139,14 @@ func TestGreetingFragment(t *testing.T) {
 	if !strings.Contains(body, "servidor") {
 		t.Errorf("el fragmento no lleva el saludo del servidor:\n%s", body)
 	}
+	if !strings.Contains(body, "22:30:05 UTC") {
+		t.Errorf("el fragmento no lleva la hora del servidor en UTC (22:30:05 UTC):\n%s", body)
+	}
 }
 
 // Escenario: app-home › Fragmento con htmx › Botón conectado
 func TestHomeLoadsHTMXAndButton(t *testing.T) {
-	mux, _, _ := setup(t, "")
+	mux, _, _, _ := setup(t, "")
 	_, body := get(t, mux, "/")
 	src := `src="/static/` + static.HTMX + `"`
 	if !strings.Contains(body, src) {
@@ -158,7 +165,7 @@ func TestHomeLoadsHTMXAndButton(t *testing.T) {
 // Escenario: app-home › CSP estricta › Cabecera en la página
 // Escenario: app-home › CSP estricta › Cabecera en el fragmento
 func TestCSP(t *testing.T) {
-	mux, _, _ := setup(t, "")
+	mux, _, _, _ := setup(t, "")
 	for _, target := range []string{"/", "/greeting"} {
 		res, _ := get(t, mux, target)
 		if got := res.Header().Get("Content-Security-Policy"); got != wantCSP {

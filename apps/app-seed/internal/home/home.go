@@ -5,7 +5,6 @@ package home
 import (
 	"bytes"
 	"errors"
-	"fmt"
 	"log/slog"
 	"net/http"
 	"time"
@@ -30,18 +29,14 @@ const genericName = "mundo"
 type Handler struct {
 	q      *queries.Queries
 	logger *slog.Logger
-	loc    *time.Location
 	now    func() time.Time
 }
 
-// New prepara los handlers. La hora del fragmento va en hora de Madrid: la
-// imagen lleva la base de zonas horarias (-tags timetzdata).
-func New(q *queries.Queries, logger *slog.Logger) (*Handler, error) {
-	loc, err := time.LoadLocation("Europe/Madrid")
-	if err != nil {
-		return nil, fmt.Errorf("home: zona horaria: %w", err)
-	}
-	return &Handler{q: q, logger: logger, loc: loc, now: time.Now}, nil
+// New prepara los handlers. La hora del fragmento va en UTC: una base
+// agnóstica no fija una zona, y la imagen no necesita la base de zonas
+// horarias.
+func New(q *queries.Queries, logger *slog.Logger) *Handler {
+	return &Handler{q: q, logger: logger, now: time.Now}
 }
 
 // Register añade GET / y GET /greeting al mux, con la CSP.
@@ -63,7 +58,7 @@ func (h *Handler) home(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) greeting(w http.ResponseWriter, r *http.Request) {
-	h.render(w, r, greeting(h.now().In(h.loc).Format("15:04:05")))
+	h.render(w, r, greeting(h.now().UTC().Format("15:04:05")))
 }
 
 // render escribe la plantilla en un buffer antes de enviarla: si falla, la
