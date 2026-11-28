@@ -13,10 +13,17 @@ Todo `.md` de `docs/` está aquí; lo comprueba `TestRepoDocsIndexComplete`.
 | Documento | Para qué | Léelo cuando… |
 |---|---|---|
 | [docs/base/decisiones.md](docs/base/decisiones.md) | Registro de decisiones de la base go-root: qué se decidió, por qué y qué está abierto | propongas un cambio a la base o dudes del porqué de una norma |
+| [docs/proyecto/objetivo.md](docs/proyecto/objetivo.md) | Contexto del proyecto: problema, usuarios, datos, presupuesto, quién lo mantiene | empieces una sesión y antes de proponer cualquier añadido: contra él se justifica |
+| [docs/proyecto/arquitectura.md](docs/proyecto/arquitectura.md) | Apps del proyecto, integraciones, identidad y excepciones a la base | diseñes una app, una integración o algo que toque identidad o roles |
+| [docs/proyecto/infraestructura.md](docs/proyecto/infraestructura.md) | Nube, entornos, despliegue, secretos, avisos y copias del proyecto | toques el despliegue, los secretos o algo que dependa de dónde corre la app |
+| [docs/proyecto/decisiones.md](docs/proyecto/decisiones.md) | Registro de decisiones propias del proyecto | propongas algo, para no contradecir lo ya decidido, y al tomar una decisión |
+| [docs/proyecto/aprendizajes.md](docs/proyecto/aprendizajes.md) | Trampas y lecciones del proyecto, y si suben a go-root | algo falle o sorprenda, y al cerrar una change |
 | [docs/base/bd.md](docs/base/bd.md) | Datos, esquema, migraciones, roles de BD y sus trampas | toques migraciones, queries, `platform/db`, `platform/migrate` o el esquema de una app |
 | [docs/base/seguridad.md](docs/base/seguridad.md) | Modelo de amenaza y cómo se cumple cada parte | diseñes o revises algo que toque rutas, autorización, datos personales, secretos, dependencias o lo que llega al navegador |
 | [docs/base/herramientas.md](docs/base/herramientas.md) | Dónde vive cada herramienta, criterio de versiones, cuándo se suben, revisión mensual y trampas | añadas, subas o fijes una herramienta, una dependencia o una imagen |
 | [docs/base/verificacion.md](docs/base/verificacion.md) | Lo que los tests y el gate no ven, y cómo se compensa | escribas tests, cierres una change o dudes de si algo está cubierto |
+
+En go-root, `docs/proyecto/` son plantillas sin rellenar: cada proyecto las rellena con la skill `iniciar-proyecto`.
 
 Cada app tiene su `apps/<app>/AGENTS.md` con sus datos (dominio, roles, rutas, cómo arrancarla), **nunca normas**: las normas están aquí y en `docs/base/`.
 
@@ -45,6 +52,8 @@ La sobreingeniería no es solo de código: también de arquitectura, infraestruc
 - ¿Hay dos usos reales de esta abstracción?
 - ¿Qué fallo ocurrido evita esta herramienta o este proceso?
 - ¿Qué riesgo del contexto del proyecto justifica esta pieza de arquitectura, infraestructura o seguridad?
+
+El contexto del proyecto está en `docs/proyecto/objetivo.md`; en go-root, que no es un proyecto, en `docs/base/decisiones.md`, sección 1. Si es una plantilla sin rellenar, se rellena antes con la skill `iniciar-proyecto`.
 
 En cada revisión: ¿qué código se puede borrar sin que falle ningún escenario? Todo código debe estar defendido por un escenario.
 
