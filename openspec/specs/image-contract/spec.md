@@ -221,3 +221,11 @@ Si la configuración nombra el rol de la app, `migrate` MUST, tras aplicar las m
 #### Scenario: Rol con DDL indirecto
 - **WHEN** el rol de la app pertenece al rol de migrate o al propietario de una tabla de la app, tiene `CREATE` en el esquema `public` o tiene `CREATE` en la BD
 - **THEN** `migrate` sale con código distinto de cero sin conceder nada, y el error nombra la variable de configuración, nunca el rol
+
+### Requirement: Imagen sin root
+
+La imagen MUST ejecutar la app como un usuario que no es root.
+
+#### Scenario: Usuario
+- **WHEN** se inspecciona la imagen construida
+- **THEN** su usuario no es root, ni por nombre ni por id 0
