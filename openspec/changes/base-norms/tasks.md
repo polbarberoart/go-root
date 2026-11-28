@@ -22,7 +22,7 @@
 
 ## 5. Hallazgo 8
 
-- [ ] 5.1 Reescribir los comentarios de la tabla de D6. En `platform/db/db_test.go`, con el mismo número de líneas. Verificar: `git grep -nE 'soluciones\.md|\.claude/rules|design, D[0-9]|demo-walking-skeleton, D|openspec/changes/quality-gate' -- ':!openspec'` sin resultados, y `task check` en verde (gitleaks sigue respetando `.gitleaksignore`).
+- [x] 5.1 Reescribir los comentarios de la tabla de D6. En `platform/db/db_test.go`, con el mismo número de líneas. Verificar: `git grep -nE 'soluciones\.md|\.claude/rules|design, D[0-9]|demo-walking-skeleton, D|openspec/changes/quality-gate' -- ':!openspec'` sin resultados, y `task check` en verde (gitleaks sigue respetando `.gitleaksignore`).
 
 ## 6. Cierre
 

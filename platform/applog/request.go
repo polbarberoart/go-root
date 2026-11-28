@@ -34,8 +34,8 @@ func RequestID(ctx context.Context) string {
 }
 
 // SetUser fija el usuario de la línea de log de la petición. Recibe el id
-// seudonimizado, nunca el email ni el nombre. Lo llamará auth (paso 6 de la
-// hoja de ruta, docs/soluciones.md).
+// seudonimizado, nunca el email ni el nombre. Lo llamará la auth OIDC, que
+// está en el alcance de la base (docs/proyecto/decisiones.md, sección 2).
 func SetUser(ctx context.Context, pseudonymousID string) {
 	if ri, ok := ctx.Value(ctxKey{}).(*requestInfo); ok {
 		ri.user.Store(&pseudonymousID)

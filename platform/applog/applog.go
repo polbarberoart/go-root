@@ -1,7 +1,7 @@
 // Package applog crea el logger de una app y escribe el log de cada petición
 // con los campos fijos del contrato de la imagen: JSON a stdout con time,
 // level, msg, app, version y env en cada línea, de los que cada destino saca
-// sus métricas y alertas (docs/soluciones.md, "Monitorización").
+// sus métricas y alertas (spec image-contract, "Logs JSON con campos fijos").
 package applog
 
 import (

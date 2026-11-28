@@ -16,7 +16,8 @@ import (
 )
 
 // Run sirve app en :Port hasta recibir SIGTERM o SIGINT (o hasta que ctx
-// termine) y entonces apaga en dos tiempos (design, D6):
+// termine) y entonces apaga en dos tiempos (spec image-contract, "Apagado
+// ordenado"):
 //
 //  1. /readyz pasa a 503 y el servidor sigue atendiendo durante
 //     ShutdownDelay, para que el balanceador deje de mandar tráfico.

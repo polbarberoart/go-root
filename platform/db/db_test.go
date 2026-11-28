@@ -82,7 +82,7 @@ func TestProbePingWithAppPoolExhausted(t *testing.T) {
 }
 
 // Los mínimos de DATABASE_URL son para el pool de la app: el de /readyz no
-// los hereda (pendiente de fde-platform, docs/soluciones.md, línea 36).
+// los hereda (D4 de la change platform-base).
 func TestProbeIgnoresMinConnsFromURL(t *testing.T) {
 	// Escenario: image-contract › Disponibilidad para recibir tráfico › Mínimo de conexiones en DATABASE_URL
 	url := config.NewSecret(pgtest.New(t) + "&pool_min_conns=2&pool_min_idle_conns=2")

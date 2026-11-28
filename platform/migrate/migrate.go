@@ -1,6 +1,6 @@
 // Package migrate aplica las migraciones de una app: es el subcomando
 // migrate del contrato de la imagen. Las migraciones van dentro del binario
-// (embed.FS) y solo se aplican aquí, nunca al arrancar (.claude/rules/bd.md).
+// (embed.FS) y solo se aplican aquí, nunca al arrancar (docs/base/bd.md).
 package migrate
 
 import (
@@ -83,7 +83,7 @@ func Up(ctx context.Context, databaseURL config.Secret, migrations fs.FS, logger
 // Se repite en cada migrate: GRANT ... ON ALL TABLES solo cubre las tablas
 // que existen, así que las nuevas quedan cubiertas sin ALTER DEFAULT
 // PRIVILEGES. Todo en una transacción: o se aplica entero o nada. El error
-// nombra la variable, nunca el rol (design de demo-walking-skeleton, D6).
+// nombra la variable, nunca el rol (docs/base/bd.md, "Roles de BD").
 func grantAppRole(ctx context.Context, sqlDB *sql.DB, appRole string) (err error) {
 	tx, err := sqlDB.BeginTx(ctx, nil)
 	if err != nil {

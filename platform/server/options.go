@@ -21,7 +21,8 @@ type Timeouts struct {
 	ReadyCheck time.Duration // comprobación de /readyz (ping a la BD)
 }
 
-// DefaultTimeouts son los valores del contrato (design, D5).
+// DefaultTimeouts son los valores del contrato (spec image-contract,
+// "Tiempos máximos de conexión").
 var DefaultTimeouts = Timeouts{
 	ReadHeader: 5 * time.Second,
 	Read:       30 * time.Second,
@@ -36,7 +37,7 @@ type Options struct {
 
 	// ShutdownDelay es el tiempo que, tras SIGTERM, el servidor sigue
 	// atendiendo con /readyz en 503; ShutdownTimeout, el plazo para
-	// terminar las peticiones en curso (design, D6).
+	// terminar las peticiones en curso (spec image-contract, "Apagado ordenado").
 	ShutdownDelay   time.Duration
 	ShutdownTimeout time.Duration
 

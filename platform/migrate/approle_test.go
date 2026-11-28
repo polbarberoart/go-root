@@ -20,8 +20,8 @@ import (
 	"github.com/polbarberoart/go-root/platform/pgtest"
 )
 
-// Permisos del rol de la app tras migrate (spec platform-image-contract;
-// design de demo-walking-skeleton, D6).
+// Permisos del rol de la app tras migrate (spec image-contract;
+// docs/base/bd.md, "Roles de BD").
 
 func randomHex(t *testing.T, n int) string {
 	t.Helper()
