@@ -73,3 +73,11 @@ Las respuestas HTML de app-seed MUST llevar una cabecera `Content-Security-Polic
 #### Scenario: Cabecera en el fragmento
 - **WHEN** se pide `GET /greeting`
 - **THEN** la respuesta lleva la misma `Content-Security-Policy`
+
+### Requirement: Cabeceras básicas
+
+Toda respuesta de las rutas de app-seed MUST llevar `X-Content-Type-Options: nosniff` y `Referrer-Policy: no-referrer`, también las de error.
+
+#### Scenario: Cualquier respuesta de la app
+- **WHEN** se pide una ruta de app-seed, exista o no
+- **THEN** la respuesta lleva `X-Content-Type-Options: nosniff` y `Referrer-Policy: no-referrer`
