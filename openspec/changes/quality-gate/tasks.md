@@ -16,7 +16,7 @@
 
 - [x] 3.1 Rescatar `checkToolchain` y su test de fixtures, y añadir el test contra el repo, en `internal/devtools/policy`. Verificar: el test pasa con el Go fijado y falla con `GOTOOLCHAIN=go<otro parche>` (escenario "Otro parche de Go").
 - [x] 3.2 Añadir la regla del índice de docs (D4) con fixtures para: índice completo, documento sin indexar, enlace roto y enlace fuera de `docs/`. Verificar: `go test ./internal/devtools/policy` pasa y cada fixture da el hallazgo esperado.
-- [ ] 3.3 Escribir `AGENTS.md` mínimo (D8), con el índice que enlaza `docs/proyecto/decisiones.md`, y `CLAUDE.md` con `@AGENTS.md`. Verificar: el test del índice contra el repo pasa, y `/memory` en Claude Code muestra `AGENTS.md` cargado (pendiente 2 de `decisiones.md`; anotar el resultado).
+- [x] 3.3 Escribir `AGENTS.md` mínimo (D8), con el índice que enlaza `docs/proyecto/decisiones.md`, y `CLAUDE.md` con `@AGENTS.md`. Verificar: el test del índice contra el repo pasa, y `/memory` en Claude Code muestra `AGENTS.md` cargado (pendiente 2 de `decisiones.md`; anotar el resultado).
 
 ## 4. Hook de pre-push
 
