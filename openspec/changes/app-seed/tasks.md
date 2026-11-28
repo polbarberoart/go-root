@@ -2,8 +2,8 @@
 
 ## 1. Política del JS de terceros y frontera de platform
 
-- [ ] 1.1 Copiar a `internal/devtools/policy` las funciones del JS de terceros en `rules_test.go` y `vendored_test.go` (D6). Verificar: `go test ./internal/devtools/policy` en verde. Los tests de tabla cubren los escenarios "Fichero alterado", "Fichero sin manifiesto" y "Manifiesto incompleto", y `TestRepoVendoredFilesMatchChecksum` pasa (todavía no hay `apps/`).
-- [ ] 1.2 Añadir la regla de depguard `platform-no-apps` y quitar la línea "Llegan con su pieza: depguard" de `.golangci.yml` (D6). Verificar: con un import temporal de `apps/` en `platform/`, `task lint` falla nombrándolo. Sin él, pasa.
+- [x] 1.1 Copiar a `internal/devtools/policy` las funciones del JS de terceros en `rules_test.go` y `vendored_test.go` (D6). Verificar: `go test ./internal/devtools/policy` en verde. Los tests de tabla cubren los escenarios "Fichero alterado", "Fichero sin manifiesto" y "Manifiesto incompleto", y `TestRepoVendoredFilesMatchChecksum` pasa (todavía no hay `apps/`).
+- [x] 1.2 Añadir la regla de depguard `platform-no-apps` y quitar la línea "Llegan con su pieza: depguard" de `.golangci.yml` (D6). Verificar: con un import temporal de `apps/` en `platform/`, `task lint` falla nombrándolo. Sin él, pasa.
 
 ## 2. Dependencias y herramientas
 
