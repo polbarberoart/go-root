@@ -21,6 +21,7 @@ linters:
   default: standard
   enable:
     - gosec # seguridad estática
+    - depguard # qué paquete puede importar qué
     - nolintlint # toda supresión nombra el linter y el motivo
     - bodyclose # cuerpos de respuesta HTTP cerrados
     - noctx # peticiones y comandos con contexto
@@ -28,6 +29,18 @@ linters:
     - modernize # formas de Go moderno de la versión fijada
     - exhaustive # switch sobre un enum con todos sus casos
   settings:
+    depguard:
+      rules:
+        # pgtest lleva las credenciales de desarrollo del compose e importa
+        # testing: solo lo usan los tests (revisión de seguridad de cierre de
+        # platform-image-contract en fde-platform, 25-11-2026).
+        pgtest-only-in-tests:
+          files:
+            - "$all"
+            - "!$test"
+          deny:
+            - pkg: "github.com/polbarberoart/go-root/platform/pgtest"
+              desc: "pgtest solo se importa desde *_test.go"
     nolintlint:
       require-explanation: true
       require-specific: true

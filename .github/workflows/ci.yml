@@ -43,5 +43,11 @@ jobs:
             go.mod
             **/go.sum
 
+      # Postgres de usar y tirar para los tests de integración: el mismo
+      # docker-compose.yml (y digest) que en local. Nunca una BD desplegada.
+      # La imagen ubuntu-24.04 trae Docker y Compose.
+      - name: Postgres de los tests
+        run: go -C tools tool task --dir .. db:up
+
       - name: Gate
         run: go -C tools tool task --dir .. ci

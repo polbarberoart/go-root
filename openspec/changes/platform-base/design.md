@@ -58,6 +58,10 @@ Al implementar se verifica en `go doc` de pgx v5.11.0 el nombre exacto de los ca
 
 **`docker-compose.yml`** se copia: `postgres:18.7-trixie` por etiqueta y digest, credenciales de desarrollo públicas, y escucha solo en `127.0.0.1`. El digest y la versión se verifican al implementar con la misma regla de un mes. `pgtest` cambia la BD por defecto a `goroot`.
 
+**Verificado el 28-11-2026:**
+- **PostgreSQL 18.7**, publicada el 12-11-2026 (postgresql.org/docs/release/18.7). Lleva menos de un mes, pero se aplica la misma excepción que a los parches de Go (quality-gate, D7): las versiones menores de PostgreSQL solo traen correcciones de errores y de seguridad.
+- **El digest** es el de `fde-platform`. Docker Hub lo sigue sirviendo como índice multiplataforma con linux/amd64 y linux/arm64, consultado en registry-1.docker.io. La etiqueta `18.7-trixie` apunta hoy a una reconstrucción posterior (`64c8b0d3…`, 26-11-2026); Dependabot propondrá el refresco cuando lleve un mes.
+
 **Taskfile:**
 - `db:up` y `db:down`, copiadas.
 - `test:integration`: `go test -tags=integration -count=1 ./...`. Entra en `check` justo después de `test`.
