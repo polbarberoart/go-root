@@ -11,7 +11,7 @@ vars:
 
 tasks:
   check:
-    desc: "Gate: formato, linters, tests, vulnerabilidades, secretos y módulos ordenados"
+    desc: "Gate: formato, linters, tests, vulnerabilidades, secretos, módulos ordenados y contrato de la imagen"
     cmds:
       - task: fmt:check
       - task: lint
@@ -22,6 +22,7 @@ tasks:
       - task: vuln
       - task: secrets
       - task: check:gen
+      - task: contract
 
   ci:
     desc: El gate de la CI, igual que check pero con el detector de carreras
@@ -38,6 +39,14 @@ tasks:
     desc: Tests con el build tag integration, sin caché (los que tocan la BD necesitan task db:up)
     cmds:
       - go test -tags=integration -count=1 {{.TEST_FLAGS}} ./...
+
+  contract:
+    desc: Construye la imagen de app-seed y le pasa el test de contrato (necesita task db:up)
+    cmds:
+      - docker build --build-arg MAIN_PKG=./apps/app-seed/cmd/server -t app-seed:contract .
+      - go test -tags=contract -count=1 ./apps/app-seed/
+    env:
+      CONTRACT_IMAGE: app-seed:contract
 
   db:up:
     desc: Arranca Postgres local (necesita Colima en marcha)

@@ -1,0 +1,8 @@
+# Lista blanca: en el contexto de la imagen solo entra lo necesario para
+# compilar. .git, .env, bin/, tools/, claves o cualquier fichero suelto
+# nunca entran, aunque estén en el repo por error.
+*
+!go.mod
+!go.sum
+!platform/
+!apps/

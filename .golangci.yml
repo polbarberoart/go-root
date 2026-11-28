@@ -4,7 +4,6 @@
 # (consultadas el 21-11-2026 en fde-platform); comprobado con
 # `golangci-lint config verify`.
 #
-# Llega con su pieza: el build tag de los tests de contrato.
 version: "2"
 
 run:
@@ -13,6 +12,7 @@ run:
   # run.build-tags (consultada el 23-11-2026 en fde-platform).
   build-tags:
     - integration
+    - contract # test de contrato contra la imagen (apps/app-seed/contract_test.go)
 
 linters:
   # standard: errcheck, govet, ineffassign, staticcheck y unused. El resto se
