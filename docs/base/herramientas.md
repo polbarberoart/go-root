@@ -62,15 +62,7 @@ Se hace la **primera semana de cada mes**. Lo que cubre Dependabot llega como PR
 
   Se lee la salida entera: el código de salida del bucle es solo el de su última vuelta. govulncheck sale con 3 cuando encuentra algo. Lo que tenga corrección en una release se sube en su propio commit. Lo que no la tenga se anota aquí, con la fecha, hasta la revisión siguiente.
 
-  **Pendiente desde el 28-11-2026** (primera ejecución en go-root, durante `base-norms`). templ, govulncheck y golangci-lint salen limpios. Las demás, todas dependencias indirectas de `tools/go.mod`; solo corren en el portátil y en la CI, nunca en la imagen:
-
-  | Herramienta | Vulnerabilidades (dependencia afectada) |
-  |---|---|
-  | task | GO-2026-6975 y GO-2026-6974 (otel); GO-2026-6866 y GO-2026-6860 (`x/net`); GO-2026-6865 (`klauspost/compress`); GO-2026-5932 (`x/crypto`) |
-  | gitleaks | GO-2026-6888 (`brotli`); GO-2026-6865; GO-2026-5932; GO-2025-4020 (`rardecode/v2`) |
-  | sqlc | GO-2026-6866 y GO-2026-6860 (`x/net`); GO-2026-6094 (`cel-go`) |
-
-  Sin versión corregida: GO-2026-6974 en `otel` (sí la hay en `otel/sdk` y `otel/trace`) y GO-2026-5932, que solo tiene una pseudo-versión. El resto se sube en una rama `fix/` propia, con el ok de Pol.
+  **Pendiente desde el 28-11-2026**: GO-2026-5932 (`golang.org/x/crypto`, en task y gitleaks), que solo tiene una pseudo-versión. Lo demás que encontró la primera revisión se subió en `fix/tools-vulns` (28-11-2026), con `mholt/archives` v0.1.5 para que gitleaks compile con `rardecode/v2` v2.2.0 (ver Trampas) y `pierrec/lz4/v4` v4.1.33, porque la v4.1.27 está retirada por perder datos.
 
 ## Trampas
 
