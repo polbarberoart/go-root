@@ -30,17 +30,21 @@ updates:
         patterns: ["*"]
 
   # Imagen de Postgres de docker-compose.yml (tests y desarrollo local), por
-  # etiqueta y digest. Las menores de PostgreSQL no esperan (decisiones.md,
-  # "Versiones"): 1 día es el mínimo de cooldown, y sin él serían 3. No está
-  # confirmado que Dependabot distinga mayores de menores en imágenes Docker:
-  # una mayor también llegaría al día siguiente, en una PR que revisa Pol y
-  # que obliga a migrar el volumen (decidido con Pol el 28-11-2026).
+  # etiqueta y digest. Las menores de PostgreSQL 18 no esperan (decisiones.md,
+  # "Versiones"): 1 día es el mínimo de cooldown, y sin él serían 3. Las
+  # mayores se ignoran para mantener paridad con las nubes de despliegue (la
+  # 19.0 salió el 19-11-2026 y sigue en preview en Azure; fuente: "Dependabot
+  # options reference", docs.github.com, consultada el 29-11-2026).
   - package-ecosystem: docker-compose
     directory: /
     schedule:
       interval: monthly
     cooldown:
       default-days: 1
+    ignore:
+      - dependency-name: postgres
+        update-types:
+          - version-update:semver-major
     groups:
       compose:
         patterns: ["*"]
