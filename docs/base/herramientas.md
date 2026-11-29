@@ -32,7 +32,7 @@ El criterio está en `decisiones.md`, sección 2, fila "Versiones", y no se repi
 Fijado no es congelado, pero una versión solo cambia por uno de estos motivos, nunca "porque ha salido otra":
 
 1. **govulncheck falla**: se sube al parche que corrige la vulnerabilidad en cuanto aparece, sin esperar el mes.
-2. **Dependabot abre una PR** (módulos Go de los tres `go.mod`, actions, la imagen del compose y distroless del `Dockerfile`). Módulos y actions esperan 30 días; las dos imágenes, 1 día: los digests de distroless y las menores de Postgres no esperan, y las mayores de Postgres tampoco, por la excepción de `decisiones.md` ("Versiones"). La imagen `golang` la ignora: va con Go, a mano y en bloque.
+2. **Dependabot abre una PR** (módulos Go de los tres `go.mod`, actions, la imagen del compose y distroless del `Dockerfile`). Módulos y actions esperan 30 días; las dos imágenes, 1 día: los digests de distroless y las menores de Postgres no esperan, y las mayores de Postgres se ignoran (`version-update:semver-major`, `decisiones.md`, "Versiones"). La imagen `golang` la ignora: va con Go, a mano y en bloque.
 3. **La revisión mensual** (abajo), para lo que Dependabot no cubre.
 4. **Go va a perder el soporte**: se sube de minor antes de que la fijada deje de estar entre las dos soportadas, con `go fix ./...`.
 
