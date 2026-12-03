@@ -52,9 +52,9 @@ La sobreingeniería no es solo de código: también de arquitectura, infraestruc
 - ¿Hay dos usos reales de esta abstracción?
 - ¿Qué fallo ocurrido evita esta herramienta o este proceso?
 - ¿Qué riesgo del contexto del proyecto justifica esta pieza de arquitectura, infraestructura o seguridad?
-- ¿Está demostrado o solo razonado? Quita la pieza y ejecuta los tests o reproduce el caso: si nada falla, o sobra o le falta el test que lo demuestra; decide cuál.
+- ¿Está demostrado o solo razonado? Quita la pieza y ejecuta los tests o reproduce el caso: que pasen los tests solo prueba que sobra si hay un test que ejercite ese fallo; si el riesgo es real y falta el test, se añade el test, no se borra la pieza.
 
-El método para aplicarlas al diseñar, al implementar y al revisar (señales de alarma, tabla de hallazgos) es la skill **`minimalista`** ([polbarberoart/skill-minimalista](https://github.com/polbarberoart/skill-minimalista)), instalada en el usuario como las de OpenSpec. Sin ella, estas preguntas bastan.
+El método para aplicar estas preguntas al diseñar (lista "Más adelante", señales de alarma), al implementar y al revisar (tabla de hallazgos) es la skill **`minimalista`** ([polbarberoart/skill-minimalista](https://github.com/polbarberoart/skill-minimalista)), instalada en el usuario como las de OpenSpec. Sin ella, estas preguntas bastan; en diseño no se responden dos cuestionarios distintos.
 
 El contexto del proyecto está en `docs/proyecto/objetivo.md`; en go-root, que no es un proyecto, en `docs/base/decisiones.md`, sección 1. En un proyecto, si `objetivo.md` sigue siendo una plantilla sin rellenar, se rellena antes con la skill `iniciar-proyecto`; en go-root no se rellenan.
 
@@ -98,11 +98,11 @@ El modelo de amenaza y cómo se cumple están en `docs/base/seguridad.md`. Lo fi
 
 - **SDD con OpenSpec.**
   - **Change**: para funcionalidad nueva o un cambio de esquema o de seguridad.
-  - **Rama `fix/<qué>`**: para un bug, un texto o un refactor sin cambio de comportamiento, con este orden: test que falla → arreglo → `task check` → revisión (con `minimalista` antes y después) → PR.
+  - **Rama `fix/<qué>`**: para un bug, un texto o un refactor sin cambio de comportamiento, con este orden: test que falla → arreglo → `task check` → revisión (y `minimalista` al final sobre diff y hallazgos) → PR.
   - **Documentación**: en la rama de la change a la que va ligada, o en una rama `docs/`.
 - **Ciclo de una change:**
   1. `/opsx:explore` (sin código, hasta cerrar las preguntas) → `/opsx:propose` → `openspec validate` → **aprueba Pol**. El primer commit de la rama son solo los artefactos aprobados.
-  2. `/opsx:apply`, tarea a tarea: test que falla → código → test del paquete → `[x]` en `tasks.md` → commit. Con esquema, antes: migración → queries → `task gen`. Antes de añadir algo que la tarea no pide, `minimalista` en modo implementar; si cubrir un caso exige maquinaria propia o multiplica la tarea, se para y se pregunta a Pol.
+  2. `/opsx:apply`, tarea a tarea: test que falla → código → test del paquete → `[x]` en `tasks.md` → commit. Con esquema, antes: migración → queries → `task gen`. Si durante una tarea aparece un caso no previsto que exige maquinaria propia, una abstracción nueva o multiplica el tamaño esperado, se aplica `minimalista` (modo implementar) y se para a preguntar a Pol.
   3. **Mutación a mano en lo crítico** (autorización, fugas de datos, contrato de la imagen e invariantes de datos): romper la línea que cumple la regla, comprobar que el mutante compila y que algún test falla, restaurar, y anotar en el commit qué se rompió y qué test lo detectó. Más en `docs/base/verificacion.md`.
   4. **Cierre**: cada escenario tocado tiene su `// Escenario: <capacidad> › <requisito> › <escenario>`, revisión de código (abajo) y `task ci`. Después, `/opsx:archive`, en su propia rama `docs/` una vez fusionada la PR.
   5. **PR** → revisión de Pol (**toda migración se revisa a mano**) → la fusiona Pol.
@@ -111,10 +111,9 @@ El modelo de amenaza y cómo se cumple están en `docs/base/seguridad.md`. Lo fi
 
   **En pi y Antigravity**, los `/opsx:*` son skills: `/opsx:explore` → `openspec-explore`, `/opsx:propose` → `openspec-propose`, `/opsx:apply` → `openspec-apply-change`, `/opsx:archive` → `openspec-archive-change`. No están en el repo: `openspec init` las instala en el usuario (`~/.agents/skills/`; `docs/base/decisiones.md`, fila "OpenSpec").
 - **Revisión de código, paso fijo antes de abrir cada PR** (sea de una change o de una rama `fix/`), en este orden:
-  1. **`minimalista` sobre el diff** completo contra `main`: se recorta lo que sobra antes de revisarlo.
-  2. **Revisión**: errores de lógica, seguridad contra `docs/base/seguridad.md` y código que sobra. Cada hallazgo se comprueba en el código, con un servidor o un proceso real si depende de `net/http`. **En Claude Code, `/code-review`; en pi y Antigravity, la skill `revisar-codigo`** (`.agents/skills/`).
-  3. **`minimalista` sobre los hallazgos y sus arreglos**: un hallazgo que no nombra una consecuencia concreta se descarta, con su motivo.
-  4. Se enseña a Pol, y lo que queda se corrige con el test en rojo primero o se anota en `tasks.md` con su decisión. La tabla de `minimalista` va en la descripción de la PR.
+  1. **Revisión** del diff completo contra `main`: errores de lógica, seguridad contra `docs/base/seguridad.md` y código que sobra. Cada hallazgo se comprueba en el código, con un servidor o un proceso real si depende de `net/http`. **En Claude Code, `/code-review`; en pi y Antigravity, la skill `revisar-codigo`** (`.agents/skills/`).
+  2. **`minimalista` sobre el diff y los hallazgos**: se recorta lo que sobra y se filtran los hallazgos y sus arreglos. No se descarta un hallazgo que nombre un fallo concreto sin haberlo comprobado antes en el paso 1; solo se descartan los que no nombran una consecuencia real o cuyo arreglo es desproporcionado, con su motivo.
+  3. **Se enseña todo a Pol** (incluidos los descartados y su motivo), y lo que queda se corrige con el test en rojo primero o se anota en `tasks.md` con su decisión. La tabla de `minimalista` va en la descripción de la PR solo si hubo recortes o descartes; si no, basta una línea indicándolo.
 - **Tamaño**: una change es una fase con valor propio. Se parte antes de que Pol la apruebe si pasa de 10 deltas de spec, de unas 400 líneas de código de producción o de un paquete nuevo en `platform/`. Son señales: si se superan, se justifica en la proposal.
 - **Tests existentes modificados, a la vista**: la descripción de la PR lista los `*_test.go` que ya existían y han cambiado, cada uno con su motivo; si no hay ninguno, se dice. El comando y el porqué, en `docs/base/verificacion.md`.
 - **El estado vive en `tasks.md` y en git**, nunca en la conversación.
