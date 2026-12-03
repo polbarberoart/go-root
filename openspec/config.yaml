@@ -22,7 +22,7 @@ rules:
   proposal:
     - 'Una change, una fase con valor propio. Si da alguna señal de tamaño de AGENTS.md ("Proceso", "Tamaño": más de 10 deltas de spec, más de ~400 líneas de código de producción o un paquete nuevo en platform/), propón partirla en varias changes antes de redactar los artefactos; si Pol decide no partirla, justifícalo en la proposal.'
     - Nunca propongas alternativas; se decide una.
-    - 'Incluye "Lo mínimo que cumple los escenarios" y "Descartado por excesivo", con las preguntas de "Proporcionalidad" de AGENTS.md respondidas.'
+    - 'Incluye "Lo mínimo que cumple los escenarios" y "Descartado por excesivo", con las preguntas de "Proporcionalidad" de AGENTS.md respondidas aplicando la skill minimalista en modo diseño. Cada pieza descartada dice qué la traería (p. ej. "cuando la necesite una segunda app").'
     - Incluye una sección "Fuera de alcance".
     - Indica explícitamente si toca rutas, autorización, datos que llegan al navegador, esquema de BD, dependencias nuevas o infraestructura.
   specs:
@@ -36,4 +36,4 @@ rules:
     - Tareas pequeñas y verificables por una herramienta.
     - 'Dentro de cada fase, el orden de AGENTS.md ("Ciclo de una change", paso 2): con esquema, migración → queries → task gen; después, por tarea, test que falla → código → test del paquete.'
     - Cada regla de autorización lleva un test del caso permitido y otro del denegado, comprobado por mutación (se quita la regla y el test debe fallar).
-    - 'El último grupo se llama siempre "Cierre" y lleva, en este orden: comprobar con git grep que cada escenario añadido o modificado del delta tiene su comentario // Escenario: en un test (o anotar "sin test" y el motivo); revisión de código del diff completo contra main (AGENTS.md, "Proceso": /code-review en Claude Code, la skill revisar-codigo en pi y Antigravity), corrigiendo lo real con el test en rojo primero o anotando la decisión; y task ci en verde con la PR y su CI en verde.'
+    - 'El último grupo se llama siempre "Cierre" y lleva, en este orden: comprobar con git grep que cada escenario añadido o modificado del delta tiene su comentario // Escenario: en un test (o anotar "sin test" y el motivo); la skill minimalista sobre el diff completo contra main; revisión de código del diff (AGENTS.md, "Proceso": /code-review en Claude Code, la skill revisar-codigo en pi y Antigravity); la skill minimalista sobre los hallazgos y sus arreglos, descartando con su motivo los que no nombran una consecuencia concreta; corregir lo que queda con el test en rojo primero o anotar la decisión; y task ci en verde con la PR y su CI en verde.'
